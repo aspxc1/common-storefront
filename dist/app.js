@@ -79,7 +79,7 @@ const products = [
     category: "Tech",
     price: 89,
     image: "headphones",
-    alt: "Black over-ear headphones against a yellow studio background",
+    alt: "Black over-ear headphones against a light studio background",
     colors: [["Midnight", "#232422"]],
     badge: "A good find",
     new: 7,
@@ -112,8 +112,8 @@ const products = [
     category: "Home",
     price: 68,
     image: "lamp",
-    alt: "Sculptural table lamp in a softly lit interior",
-    colors: [["Warm white", "#d9c8a6"]],
+    alt: "Charcoal angled desk lamp against a soft white background",
+    colors: [["Charcoal", "#626e70"]],
     badge: "Editors’ pick",
     new: 4,
     description:
@@ -123,18 +123,18 @@ const products = [
   },
   {
     id: "daily-pack",
-    name: "The daily backpack",
+    name: "The daily tote",
     brand: "GOING PLACES",
     category: "Everyday",
     price: 54,
     image: "backpack",
-    alt: "Minimal everyday backpack in a neutral color",
+    alt: "Natural canvas everyday tote with long handles",
     colors: [["Sand", "#b9a58d"]],
     new: 5,
     description:
       "For the things that come with you. A simple, practical carry with a place for your daily essentials and a shape you’ll reach for again.",
     details:
-      "Everyday backpack concept. Textile body, adjustable shoulder straps, and an uncomplicated carry profile. Capacity and laptop compatibility are not specified in this UI prototype.",
+      "Everyday tote concept. Textile body, long carry handles, and an uncomplicated profile. Capacity and material specifications are not specified in this UI prototype.",
   },
   {
     id: "weekend-hoodie",
@@ -479,6 +479,7 @@ function render({ resetScroll = true } = {}) {
   });
   document.querySelector("#department-nav").classList.remove("open");
   document.querySelector("#menu-toggle").setAttribute("aria-expanded", "false");
+  document.querySelector("#menu-toggle").setAttribute("aria-label", "Open departments");
   if (path === "home") {
     main.innerHTML = home();
     document.title = "Common — Good things, all together.";
@@ -513,6 +514,11 @@ document.querySelector(".saved-link").innerHTML = icon("heart");
 document.querySelector(".bag-icon").innerHTML = icon("bag");
 document.querySelector("#menu-toggle").innerHTML = icon("menu");
 document.querySelector("#close-bag").innerHTML = icon("close");
+document.querySelector(".skip-link").addEventListener("click", (event) => {
+  event.preventDefault();
+  main.focus({ preventScroll: true });
+  main.scrollIntoView({ block: "start", behavior: "instant" });
+});
 document.querySelector("#bag-toggle").addEventListener("click", openBag);
 document.querySelector("#close-bag").addEventListener("click", closeBag);
 bagDialog.addEventListener("click", (e) => {
