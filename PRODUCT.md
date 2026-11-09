@@ -1,0 +1,33 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Stack
+
+UI concept implemented in plain HTML, CSS, and JavaScript. This is an implementation choice for a portable, inspectable prototype, not a decision about the eventual fullstack platform.
+
+## Product Purpose
+
+The user plans to build a fullstack ecommerce side project and requests a potential UI before development begins. The explicit quality bar is exceptional visual design without a typical generated-site appearance.
+
+## Users
+
+The future platform serves shoppers across multiple product categories. Exact audience, geography, and commercial positioning remain undecided.
+
+## Capabilities and Constraints
+
+The user confirmed the platform should encompass multiple categories. The concept demonstrates discovery, category browsing, search, product detail, saved items, a shopping bag, and a simulated checkout. Backend, accounts, inventory, payment processing, tax, shipping integrations, and actual order submission are outside this UI concept.
+
+## Evidence on Hand
+
+No existing application, brand assets, catalogue, or commercial data. Common is a proposed brand. All product names, prices, stock labels, and policies in the prototype are illustrative design content, not claims about a real business.
+
+## Product Principles
+
+- Multiple categories should belong to a coherent shopping experience.
+- Shopping actions must remain clear and familiar while the visual identity has personality.
+- A responsive interactive prototype should allow the user to judge the concept before committing to a stack.

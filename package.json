@@ -1,0 +1,9 @@
+{
+  "name": "common-storefront",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A multi-category ecommerce UI concept",
+  "type": "module",
+  "engines": {"node": ">=20"},
+  "scripts": {"start": "node scripts/serve.mjs", "check": "node --check dist/app.js && node --check scripts/serve.mjs"}
+}

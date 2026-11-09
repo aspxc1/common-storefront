@@ -1,0 +1,32 @@
+# Dependencies and caches
+node_modules/
+.cache/
+coverage/
+*.log
+*.tmp
+*.tar.gz
+*.zip
+
+# Secrets and machine-local configuration
+.env
+.env.*
+!.env.example
+.npmrc
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Site-hosting identity and source-helper state stay on this machine
+.openai/
+.git-sites/
+
+# Design working state and QA captures; retain product/design documentation
+.impeccable/questions/
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/build/
+.impeccable/config.local.json
+.impeccable/hook.*.json
+.impeccable/live/
+work/
