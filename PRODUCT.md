@@ -32,6 +32,8 @@ Confirmed during product planning on 9 November 2026: this is a personal student
 
 The proposed future stories and acceptance criteria are recorded in `docs/PRODUCT_BACKLOG.md`, with a structured companion in `docs/backlog.json`. Account-based checkout, a single currency/region, manual fulfillment and the other proposed policies are PM recommendations to review before implementation. These documents do not change the current prototype into a working backend or establish a technology stack.
 
+The subsequent extraction is in `docs/FEATURES.md`, with the ordered feature-level plan in `docs/superpowers/plans/2026-11-09-common-backend.md`. Non-feature requirements and governing business rules are tracked separately in `docs/REQUIREMENTS_REGISTER.md`; their separation does not defer their implementation. `docs/implementation-map.json` preserves criterion-level source traceability. A stack-specific code plan follows the implementation choices in that plan's Gate 0.
+
 ## Product Principles
 
 - Multiple categories should belong to a coherent shopping experience.

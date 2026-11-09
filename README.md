@@ -24,6 +24,10 @@ The planned backend is a student portfolio project for **one retailer across mul
 
 - [Product backlog](docs/PRODUCT_BACKLOG.md): prioritized user stories, acceptance criteria, dependencies, business rules, proposed product decisions, and a staged MVP route.
 - [Structured backlog](docs/backlog.json): the same stories and acceptance criteria in machine-readable form. Keep both documents in sync when changing the scope.
+- [System features](docs/FEATURES.md): consolidated functional capabilities and source-story traceability.
+- [Implementation plan](docs/superpowers/plans/2026-11-09-common-backend.md): feature prerequisites, module responsibilities, ordered work packages and stage exit checks.
+- [Requirements register](docs/REQUIREMENTS_REGISTER.md): non-feature requirements, engineering enablers and business rules to apply alongside those features.
+- [Structured implementation map](docs/implementation-map.json): feature scheduling and a preserved disposition for every source acceptance criterion.
 
 The backlog distinguishes confirmed scope from PM proposals and leaves the technology stack open. Later-release stories are optional; they do not all belong in the MVP.
 
