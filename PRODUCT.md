@@ -26,6 +26,12 @@ The user confirmed the platform should encompass multiple categories. The concep
 
 No existing application, brand assets, catalogue, or commercial data. Common is a proposed brand. All product names, prices, stock labels, and policies in the prototype are illustrative design content, not claims about a real business.
 
+## Planned Backend Scope
+
+Confirmed during product planning on 9 November 2026: this is a personal student/portfolio side project for one retailer selling across multiple categories, with sandbox payments for the first complete version. It is not a marketplace with independent sellers.
+
+The proposed future stories and acceptance criteria are recorded in `docs/PRODUCT_BACKLOG.md`, with a structured companion in `docs/backlog.json`. Account-based checkout, a single currency/region, manual fulfillment and the other proposed policies are PM recommendations to review before implementation. These documents do not change the current prototype into a working backend or establish a technology stack.
+
 ## Product Principles
 
 - Multiple categories should belong to a coherent shopping experience.

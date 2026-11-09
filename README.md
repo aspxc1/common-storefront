@@ -18,6 +18,15 @@ This is a frontend design prototype, not a production shop. Catalogue data, pric
 
 The eventual backend, authentication, inventory, payments, taxes, and shipping integrations remain open decisions.
 
+## Backend product backlog
+
+The planned backend is a student portfolio project for **one retailer across multiple categories**, using **sandbox payments**. No backend functionality has been implemented yet.
+
+- [Product backlog](docs/PRODUCT_BACKLOG.md): prioritized user stories, acceptance criteria, dependencies, business rules, proposed product decisions, and a staged MVP route.
+- [Structured backlog](docs/backlog.json): the same stories and acceptance criteria in machine-readable form. Keep both documents in sync when changing the scope.
+
+The backlog distinguishes confirmed scope from PM proposals and leaves the technology stack open. Later-release stories are optional; they do not all belong in the MVP.
+
 ## Structure
 
 - `dist/index.html`: semantic shell and navigation
