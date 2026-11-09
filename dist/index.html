@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f7f3" />
+    <meta
+      name="description"
+      content="Common. Good things, all together. Explore a contemporary department-store concept for clothing, home, tech, and everyday life."
+    />
+    <title>Common — Good things, all together.</title>
+    <link
+      rel="preload"
+      as="font"
+      href="assets/archivo-latin.woff2"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="announcement">
+      <span>Good finds, in good company.</span
+      ><a href="#shop?category=All"
+        >Meet your next everyday favorite <span aria-hidden="true">↗</span></a
+      >
+    </div>
+    <header class="site-header">
+      <div class="header-main wrap">
+        <button
+          class="icon-button mobile-menu"
+          id="menu-toggle"
+          aria-label="Open departments"
+          aria-expanded="false"
+          aria-controls="department-nav"
+        ></button>
+        <a class="wordmark" href="#home" aria-label="Common home"
+          >common<span class="brand-dot">.</span></a
+        >
+        <form class="search-form" id="search-form" role="search">
+          <label class="sr-only" for="site-search">Search products</label>
+          <input
+            id="site-search"
+            type="search"
+            placeholder="Find something good"
+            autocomplete="off"
+          />
+          <button
+            type="submit"
+            aria-label="Search products"
+            class="icon-button search-submit"
+          ></button>
+        </form>
+        <div class="header-actions">
+          <a
+            href="#saved"
+            class="saved-link icon-button"
+            aria-label="View saved items"
+          ></a>
+          <button
+            class="bag-button"
+            id="bag-toggle"
+            aria-label="Open shopping bag, 0 items"
+          >
+            <span class="bag-icon"></span><span class="bag-label">Bag</span
+            ><span class="bag-count" id="bag-count">0</span>
+          </button>
+        </div>
+      </div>
+      <nav
+        class="departments wrap"
+        id="department-nav"
+        aria-label="Departments"
+      >
+        <a href="#shop?category=All" data-nav="All">Shop everything</a>
+        <a href="#shop?category=Clothing" data-nav="Clothing"
+          >Clothing & accessories</a
+        >
+        <a href="#shop?category=Home" data-nav="Home">Home & living</a>
+        <a href="#shop?category=Tech" data-nav="Tech">Tech & audio</a>
+        <a href="#shop?category=Everyday" data-nav="Everyday"
+          >Everyday essentials</a
+        >
+        <a href="#shop?sort=new" class="nav-new"
+          >Fresh arrivals <span class="new-dot" aria-hidden="true"></span
+        ></a>
+      </nav>
+    </header>
+    <main id="main" tabindex="-1"></main>
+    <footer class="site-footer">
+      <div class="footer-top wrap">
+        <div>
+          <h2>A good place to keep looking.</h2>
+          <p>New finds. Different departments. One common thread.</p>
+        </div>
+        <a href="#shop?category=All" class="button light"
+          >Explore the store <span aria-hidden="true">↗</span></a
+        >
+      </div>
+      <div class="footer-bottom wrap">
+        <a class="footer-brand" href="#home">common.</a>
+        <div>
+          <span>Good things, all together.</span>
+          <p>
+            UI concept · Products, prices, and policies are illustrative.<br />No
+            payments or real orders are processed.
+          </p>
+        </div>
+        <a href="#about">About the concept <span aria-hidden="true">↗</span></a
+        ><span class="footer-year">© Common 2026</span>
+      </div>
+    </footer>
+    <dialog id="bag-dialog" class="bag-dialog" aria-labelledby="bag-title">
+      <div class="drawer-heading">
+        <h2 id="bag-title">Your bag <span id="drawer-count">(0)</span></h2>
+        <button
+          class="icon-button close-button"
+          id="close-bag"
+          aria-label="Close shopping bag"
+        ></button>
+      </div>
+      <div id="bag-content"></div>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
