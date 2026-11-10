@@ -34,6 +34,8 @@ The proposed future stories and acceptance criteria are recorded in `docs/PRODUC
 
 The subsequent extraction is in `docs/FEATURES.md`, with the ordered feature-level plan in `docs/superpowers/plans/2026-11-09-common-backend.md`. Non-feature requirements and governing business rules are tracked separately in `docs/REQUIREMENTS_REGISTER.md`; their separation does not defer their implementation. `docs/implementation-map.json` preserves criterion-level source traceability. A stack-specific code plan follows the implementation choices in that plan's Gate 0.
 
+On 10 November 2026 the user requested an Amazon-clone learning direction, an implementation order and student stack suggestions. `docs/STUDENT_IMPLEMENTATION_GUIDE.md` recommends React/Vite, TypeScript, Express and PostgreSQL, with supporting tools, stage demonstrations and alternatives. It retains the confirmed single-retailer/sandbox scope. These are recommendations, not installed dependencies or user-confirmed vendor/product-policy choices; the 30-minute hold adjustment proposed there must be reconciled with source policies before implementation.
+
 ## Product Principles
 
 - Multiple categories should belong to a coherent shopping experience.
