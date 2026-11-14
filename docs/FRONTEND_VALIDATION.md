@@ -1,0 +1,20 @@
+# Frontend verification
+
+14 November 2026. React migration: `7314eb1`. Final application revision: `f1894e0`. This report records frontend evidence; the backend acceptance criteria remain open.
+
+- Strict TypeScript, all **11** demo-model tests and the Vite production build passed on the final application revision. Tests cover variant pricing/validation, authoritative quotes, frozen orders, purchase-specific bag cleanup, refund caps/shipping exclusion, inspected return quantities/condition, promotion validation, identity verification reset and idempotent reservation expiry followed by a fresh final-unit checkout.
+- Chrome local preview: customer sign-in, available-size selection/unavailable-size disablement, bag addition, delivery/review, declined payment → retry → processing → status resolution → confirmed order; purchased bag cleanup to zero.
+- All 15 management route families loaded without runtime fallback or desktop page overflow. Product creation/publication appeared in storefront search. A customer requested a delivered-item return; staff approved it, recorded inspected saleable receipt/restock, then completed the original item-allocation refund with confirmation.
+- Account routes and catalogue loading/error/empty/forbidden/offline states rendered. At 390×844, 16 sampled shopping/account/admin/index routes had no page-level horizontal overflow. Mobile tables became item rows; account navigation retained horizontal scrolling.
+- Fourteen full-page captures at desktop/mobile cover home, account, order detail, management, product editor, checkout and error recovery. The independent Impeccable reviewer inspected all fourteen and accepted their capture validity and consistency with Common. Screenshots and manifests remain under ignored `.impeccable/review/`.
+- The review found two checkout issues: expiry did not refresh the parent/release a held final unit, and guest pending access went through customer sign-in. Both were fixed in `f1894e0`. Browser verification observed the eight-second fixture expire automatically, hide payment controls, release the final unit and allow a fresh checkout. Guest processing now links to the proof flow with the order reference retained. The reviewer's bounded follow-up verdict was **ship** for these two fixes, with no regressions observed in the inspected changes.
+- Supplemental expiry/proof captures are full-page. The replacement guest pending-payment evidence is a fresh 390×844 viewport at document top: the full-page service failed on that last state. The reviewer accepted this explicitly bounded evidence alongside the original full-page baseline; no claim of a final full-page pending capture is made.
+- Keyboard checks confirmed Escape closes the bag and restores focus to its opener; the empty-bag explore action navigates and closes the dialog. The page bag action also routes to the catalogue.
+- Impeccable detector results contain 285 advisory findings against the existing sparse design sidecar and no non-advisory findings. The pre-existing stale sidecar was preserved rather than silently repairing the design system during this extension.
+- The existing feature-planning checker still preserves 44 feature IDs, all 252 source acceptance criteria and dependency/source traceability. The handoff maps F01–F44 to frontend routes or visible consequences. CI is configured for type checks, model tests and build; a remote CI run is not claimed by this local evidence.
+
+## Delivery and limits
+
+Application work is split into meaningful migration and hardening commits, followed by documentation. Repository delivery verifies the final remote SHA and excludes build output, dependencies, local host identity, screenshots and secrets. The separate hosted Site was not updated: automatic approval review rejected that destination as outside the repository authorization. It requires user approval to publish there.
+
+Not claimed: backend, real auth/security, provider payments/webhooks, notification delivery, durable orders/inventory, server concurrency or production tax/shipping. Demo model tests are frontend checks, not backend acceptance tests.

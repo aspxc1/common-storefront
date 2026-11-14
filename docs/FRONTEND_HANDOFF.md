@@ -81,4 +81,6 @@ IDs reference [FEATURES.md](FEATURES.md). This is frontend coverage, not complet
 
 Specific previews include unavailable variants, price/stock change, merge/conflict, expired checkout and invalid/expired/used/session-expired account links. Payment controls exercise decline → retry → processing → status check → confirmation. The separate preview index contains development controls outside the shopping navigation.
 
+In local development, the preview index also offers an eight-second expiry fixture. It creates a held final unit and lets the normal timer expire it, so expiry/release/fresh-checkout recovery can be checked without waiting 30 minutes. This fixture is gated by `import.meta.env.DEV`; it is not enabled in production builds. The demo provider expires due holds even away from the payment route. Real holds and release jobs must live on the server.
+
 Future HTTP results must drive field errors, canonical revisions, refreshed quotes and payment states. Query-string scenarios are review tools, not production error detection. Apply the [requirements register](REQUIREMENTS_REGISTER.md) within every backend slice, following the [student guide](STUDENT_IMPLEMENTATION_GUIDE.md).

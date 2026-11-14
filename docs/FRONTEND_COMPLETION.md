@@ -12,14 +12,14 @@ Vite/React/TypeScript with hash routing, reusable accessible primitives, feature
 
 ## Ordered work and verification
 
-- [ ] Foundation: types, catalogue fixtures, immutable demo store, reusable forms/notices/dialogs, application shell, local preview and strict build. Preserve existing assets with provenance. Test state transitions and quote integrity before feature UI.
-- [ ] Shopping: home/catalogue/detail/saved/bag, URL filters and paging, unavailable variants, stale prices/stock, bag merge/conflict UI, responsive navigation and image fallbacks.
-- [ ] Accounts: sign in/register/recovery/reset/verification, overview/profile/security/addresses/closure, order history/detail/tracking, cancellation/returns/reorder/reviews and guest access.
-- [ ] Checkout: contact/delivery/review, quote changes, reservation expiry, hosted-payment handoff simulation, pending/declined/cancelled/success, resumable order detail and purchase-specific bag cleanup.
-- [ ] Store management: admin entry/overview, product list/editor/variants/media/publication, categories, inventory, order inspection/shipping/refunds/recovery, return decisions/receipt, audit, email retry, reviews, promotions, collections and metrics.
-- [ ] State coverage: loading skeletons, retryable errors, empty, validation, forbidden/not-found/offline, disabled/submitting/success and destructive confirmations. A separate preview index exposes scenarios without putting implementation controls into shopping flows.
-- [ ] Integration: wire every visible control, document adapter methods and backend responsibilities, update run instructions, execute meaningful model tests, strict type/build checks and route/state/browser walkthroughs at desktop/mobile.
-- [ ] Finish: Impeccable detector, independent rendered review, resolve material findings, record verification, inspect staged files, incremental commits and verified push. Capture Agent Brain handoff.
+- [x] Foundation: types, catalogue fixtures, immutable demo store, reusable forms/notices/dialogs, application shell, local preview and strict build. Preserve existing assets with provenance. Test state transitions and quote integrity before feature UI.
+- [x] Shopping: home/catalogue/detail/saved/bag, URL filters and paging, unavailable variants, stale prices/stock, bag merge/conflict UI, responsive navigation and image fallbacks.
+- [x] Accounts: sign in/register/recovery/reset/verification, overview/profile/security/addresses/closure, order history/detail/tracking, cancellation/returns/reorder/reviews and guest access.
+- [x] Checkout: contact/delivery/review, quote changes, reservation expiry, hosted-payment handoff simulation, pending/declined/cancelled/success, resumable order detail and purchase-specific bag cleanup.
+- [x] Store management: admin entry/overview, product list/editor/variants/media/publication, categories, inventory, order inspection/shipping/refunds/recovery, return decisions/receipt, audit, email retry, reviews, promotions, collections and metrics.
+- [x] State coverage: loading skeletons, retryable errors, empty, validation, forbidden/not-found/offline, disabled/submitting/success and destructive confirmations. A separate preview index exposes scenarios without putting implementation controls into shopping flows.
+- [x] Integration: wire every visible control, document adapter methods and backend responsibilities, update run instructions, execute meaningful model tests, strict type/build checks and route/state/browser walkthroughs at desktop/mobile.
+- [x] Design finish: Impeccable detector, independent rendered review, resolve material findings and record verification. Delivery verifies staged files and remote SHA; Agent Brain records the handoff.
 
 ## Acceptance evidence
 

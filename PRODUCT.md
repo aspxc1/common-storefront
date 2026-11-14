@@ -12,7 +12,7 @@ React + TypeScript frontend with Vite and React Router, explicitly selected by t
 
 ## Product Purpose
 
-The user plans to build a fullstack ecommerce side project and requests a potential UI before development begins. The explicit quality bar is exceptional visual design without a typical generated-site appearance.
+The user is building a fullstack ecommerce learning project and requested a practically ready frontend so they can focus on backend implementation. The quality bar is a distinctive, coherent interface across shopping, account and store management tasks.
 
 ## Users
 
@@ -20,11 +20,11 @@ The future platform serves shoppers across multiple product categories. Exact au
 
 ## Capabilities and Constraints
 
-The user confirmed the platform should encompass multiple categories. The concept demonstrates discovery, category browsing, search, product detail, saved items, a shopping bag, and a simulated checkout. Backend, accounts, inventory, payment processing, tax, shipping integrations, and actual order submission are outside this UI concept.
+The user confirmed one retailer across multiple categories with sandbox payments. The React frontend covers discovery, catalogue, product detail, saved items, bag, checkout, identity/account/order-service interfaces and store management. These use synthetic demo actions; real authentication, inventory authority, payment processing, tax, shipping integrations and durable orders require the future backend.
 
 ## Evidence on Hand
 
-No existing application, brand assets, catalogue, or commercial data. Common is a proposed brand. All product names, prices, stock labels, and policies in the prototype are illustrative design content, not claims about a real business.
+Common is the established project design, with recorded typography, palette, assets and provenance. Product names, prices, stock labels and policies are illustrative content, not claims about a real business.
 
 ## Planned Backend Scope
 
@@ -40,8 +40,8 @@ On 10 November 2026 the user requested an Amazon-clone learning direction, an im
 
 - Multiple categories should belong to a coherent shopping experience.
 - Shopping actions must remain clear and familiar while the visual identity has personality.
-- A responsive interactive prototype should allow the user to judge the concept before committing to a stack.
+- Responsive screens and explicit recovery states should make backend integration straightforward.
 
 ## Frontend completion scope (14 November 2026)
 
-The user requested a practically ready frontend to focus on backend work afterward. Shopping, checkout/payment states, customer auth/account/order/service screens and administrative catalogue/inventory/order/refund/merchandising screens are now implemented as a React demo with typed actions and synthetic in-memory state. Only bag/favorite selections persist; no real authentication, messages, payments or shipments occur. See docs/FRONTEND_HANDOFF.md and docs/FRONTEND_VALIDATION.md for current coverage and verification. Earlier prototype-only descriptions above are historical scope; real backend authority remains outstanding.
+Shopping, checkout/payment states, customer auth/account/order/service screens and administrative catalogue/inventory/order/refund/merchandising screens are implemented as a React demo with typed actions and synthetic in-memory state. Only bag/favorite selections persist; no real authentication, messages, payments or shipments occur. See docs/FRONTEND_HANDOFF.md and docs/FRONTEND_VALIDATION.md for coverage and verification. Real backend authority remains outstanding.
