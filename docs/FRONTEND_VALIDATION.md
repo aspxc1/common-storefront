@@ -15,6 +15,8 @@
 
 ## Delivery and limits
 
-Application work is split into meaningful migration and hardening commits, followed by documentation. Repository delivery verifies the final remote SHA and excludes build output, dependencies, local host identity, screenshots and secrets. The separate hosted Site was not updated: automatic approval review rejected that destination as outside the repository authorization. It requires user approval to publish there.
+Application work is split into meaningful migration and hardening commits, followed by documentation. GitHub delivery of `503c0dc` was verified against remote `main` with a clean working tree; the later publication note changes documentation only. Build output, dependencies, local host identity, screenshots and secrets are excluded.
+
+The user explicitly approved updating the existing hosted preview after automatic approval review requested separate authorization for that destination. Site version 2 deployed successfully at https://common-everyday-store.biggercherry4.chatgpt.site on 14 November 2026, preserving its existing public access. The Site helper pushed source `b13b5c5a8244ce8c6c20c630a0b60844cf602105`, prepared from the verified GitHub `503c0dc` snapshot plus the local hosting manifest, and packaged the unchanged verified build. The published screen/state index was also opened successfully in the browser. No Site identity or credentials were added to GitHub.
 
 Not claimed: backend, real auth/security, provider payments/webhooks, notification delivery, durable orders/inventory, server concurrency or production tax/shipping. Demo model tests are frontend checks, not backend acceptance tests.
