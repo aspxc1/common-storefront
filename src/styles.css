@@ -24,7 +24,7 @@
   box-sizing: border-box;
 }
 html {
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scroll-padding-top: 180px;
 }
 body {
@@ -903,7 +903,7 @@ p {
   text-align: center;
   grid-column: 1/-1;
 }
-.empty-state svg {
+.empty-state > svg {
   width: 45px;
   height: 45px;
   margin: 0 auto 20px;

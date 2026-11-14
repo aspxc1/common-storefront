@@ -1,5 +1,7 @@
 import {
   useEffect,
+  cloneElement,
+  isValidElement,
   useRef,
   useState,
   type ReactNode,
@@ -17,6 +19,9 @@ export const date = (value: string) =>
     year: "numeric",
   }).format(new Date(value));
 const paths: Record<string, string> = {
+  clothing: "m8 3-6 4 3 5 3-2v11h8V10l3 2 3-5-6-4c0 4-8 4-8 0Z",
+  headphones: "M4 14v-3a8 8 0 0 1 16 0v3M4 12H3v7h5v-7H4Zm16 0h1v7h-5v-7h4Z",
+  sun: "M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5",
   arrow: "M5 12h14m-6-6 6 6-6 6",
   close: "m6 6 12 12M6 18 18 6",
   plus: "M12 5v14M5 12h14",
@@ -112,19 +117,21 @@ export function Empty({
   to = "/shop",
   action = "Explore the store",
   icon = "bag",
+  onAction,
 }: {
   title?: string;
   description?: string;
   to?: string;
   action?: string;
   icon?: string;
+  onAction?: () => void;
 }) {
   return (
     <section className="empty-state">
       <Icon name={icon} />
       <h2>{title}</h2>
       <p>{description}</p>
-      <Link className="button red" to={to}>
+      <Link className="button red" to={to} onClick={onAction}>
         {action}
         <Icon />
       </Link>
@@ -166,12 +173,19 @@ export function Field({
 }) {
   const id = `field-${name}`;
   return (
-    <label className="field" htmlFor={id}>
-      <span>
+    <div className="field">
+      <label htmlFor={id}>
         {label}
         {!required && <small> (optional)</small>}
-      </span>
-      {children || (
+      </label>
+      {(isValidElement<Record<string, unknown>>(children)
+        ? cloneElement(children, {
+            id,
+            name,
+            required,
+            "aria-describedby": hint ? `${id}-hint` : undefined,
+          })
+        : children) || (
         <input
           id={id}
           name={name}
@@ -181,12 +195,13 @@ export function Field({
           min={min}
           max={max}
           pattern={pattern}
+          aria-describedby={hint ? `${id}-hint` : undefined}
           maxLength={type === "password" ? 128 : 500}
           autoComplete={type === "password" ? "new-password" : undefined}
         />
       )}
-      {hint && <small>{hint}</small>}
-    </label>
+      {hint && <small id={`${id}-hint`}>{hint}</small>}
+    </div>
   );
 }
 export function ActionForm({
@@ -321,6 +336,7 @@ export function ProductImage({
   className?: string;
 }) {
   const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [image]);
   return failed ? (
     <div className={`image-fallback ${className}`} role="img" aria-label={alt}>
       <Icon name="box" />

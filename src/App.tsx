@@ -8,7 +8,6 @@ import {
 import {
   HashRouter,
   Link,
-  NavLink,
   Navigate,
   Route,
   Routes,
@@ -16,7 +15,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { CommerceProvider, useCommerce } from "./lib/commerce";
-import { Icon, PageHeading, Notice, StateBoundary } from "./components/ui";
+import { Icon, PageHeading, Notice } from "./components/ui";
 import { BagDrawer } from "./components/Bag";
 import {
   Home,
@@ -325,6 +324,14 @@ function Preview() {
           ))}
         </div>
         <h3>Shopping recovery</h3>
+        <p>
+          <a className="text-link" href="?fixture=expiry#/payment/CM-EXPIRY">
+            Run an 8-second expiry demo
+            <Icon />
+          </a>{" "}
+          — resets the session with the final unit reserved, then releases it
+          automatically.
+        </p>
         <div className="preview-links">
           {[
             [

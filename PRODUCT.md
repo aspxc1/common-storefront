@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-UI concept implemented in plain HTML, CSS, and JavaScript. This is an implementation choice for a portable, inspectable prototype, not a decision about the eventual fullstack platform.
+React + TypeScript frontend with Vite and React Router, explicitly selected by the user on 14 November 2026. The original prototype was migrated while preserving the Common design. Backend services remain future implementation work.
 
 ## Product Purpose
 
@@ -41,3 +41,7 @@ On 10 November 2026 the user requested an Amazon-clone learning direction, an im
 - Multiple categories should belong to a coherent shopping experience.
 - Shopping actions must remain clear and familiar while the visual identity has personality.
 - A responsive interactive prototype should allow the user to judge the concept before committing to a stack.
+
+## Frontend completion scope (14 November 2026)
+
+The user requested a practically ready frontend to focus on backend work afterward. Shopping, checkout/payment states, customer auth/account/order/service screens and administrative catalogue/inventory/order/refund/merchandising screens are now implemented as a React demo with typed actions and synthetic in-memory state. Only bag/favorite selections persist; no real authentication, messages, payments or shipments occur. See docs/FRONTEND_HANDOFF.md and docs/FRONTEND_VALIDATION.md for current coverage and verification. Earlier prototype-only descriptions above are historical scope; real backend authority remains outstanding.

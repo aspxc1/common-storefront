@@ -191,6 +191,7 @@ export type Command =
       outcome: "paid" | "failed" | "pending" | "cancelled";
     }
   | { type: "cancelOrder"; id: string }
+  | { type: "expireOrder"; id: string }
   | { type: "shipOrder"; id: string; tracking: string }
   | { type: "deliverOrder"; id: string }
   | { type: "packOrder"; id: string }

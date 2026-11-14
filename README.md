@@ -1,49 +1,57 @@
 # Common
 
-A multi-category ecommerce UI concept with a contemporary department-store identity. Includes a responsive storefront, department and price filters, sorting, search, product details, saved items, a persistent shopping bag, and a simulated checkout.
+A React + TypeScript ecommerce frontend for one retailer across multiple categories. The existing warm-paper, tomato-red, Archivo design connects shopping, customer accounts and store management.
+
+**Frontend demo:** identity, stock, orders, payments and fulfillment use synthetic in-memory data. No real money, messages or shipments. Client role gates are not security. Use sample information only.
 
 ## Run locally
 
-Requires Node.js 20 or newer. No dependencies or build step.
+Use supported Node.js LTS (minimum 22.12) and npm.
 
 ```sh
-npm start
+npm ci
+npm run dev
 ```
 
-Open the URL printed by the server. `dist/` is also ready to host as a static website.
+Open the URL printed by Vite. Start at `/#/home`, `/#/account`, `/#/admin` or `/#/preview`. The screen/state index includes synthetic customer/staff entry and recovery scenarios. Normal sign-in/management entry pages also have demo access.
 
-## Scope
+```sh
+npm run check
+npm test
+npm run build
+npm run preview
+```
 
-This is a frontend design prototype, not a production shop. Catalogue data, prices, stock labels, and policies are illustrative. Checkout does not collect payment or create an actual order. Only saved product IDs and shopping-bag selections are stored in the browser; contact and address fields are not persisted or transmitted.
+Deploy `build/` as static files. Hash routing requires no server rewrites. Generated builds are ignored. The old `dist/` source has been migrated into React, with its assets in `public/`.
 
-The eventual backend, authentication, inventory, payments, taxes, and shipping integrations remain open decisions.
+Only variant IDs/quantities and saved product IDs persist in browser storage. Other demo changes reset on reload. Passwords, profile/contact/address inputs and payment details are not persisted or transmitted. Reset synthetic fixtures from the screen/state index.
 
-## Backend product backlog
+## Backend handoff
 
-The planned backend is a student portfolio project for **one retailer across multiple categories**, using **sandbox payments**. No backend functionality has been implemented yet.
+- [Frontend inventory and integration guide](docs/FRONTEND_HANDOFF.md)
+- [Completion checklist](docs/FRONTEND_COMPLETION.md)
+- [Current verification evidence](docs/FRONTEND_VALIDATION.md)
+- [Student stack/build order](docs/STUDENT_IMPLEMENTATION_GUIDE.md)
+- [System features](docs/FEATURES.md) and [implementation sequence](docs/superpowers/plans/2026-11-09-common-backend.md)
+- [Product backlog](docs/PRODUCT_BACKLOG.md), [structured backlog](docs/backlog.json), [requirements](docs/REQUIREMENTS_REGISTER.md), [criterion traceability](docs/implementation-map.json)
 
-- [Product backlog](docs/PRODUCT_BACKLOG.md): prioritized user stories, acceptance criteria, dependencies, business rules, proposed product decisions, and a staged MVP route.
-- [Structured backlog](docs/backlog.json): the same stories and acceptance criteria in machine-readable form. Keep both documents in sync when changing the scope.
-- [System features](docs/FEATURES.md): consolidated functional capabilities and source-story traceability.
-- [Implementation plan](docs/superpowers/plans/2026-11-09-common-backend.md): feature prerequisites, module responsibilities, ordered work packages and stage exit checks.
-- [Student stack and build order](docs/STUDENT_IMPLEMENTATION_GUIDE.md): recommended React/TypeScript/Express/PostgreSQL stack, alternatives, learning milestones and chapter-based tutorial comparison.
-- [Requirements register](docs/REQUIREMENTS_REGISTER.md): non-feature requirements, engineering enablers and business rules to apply alongside those features.
-- [Structured implementation map](docs/implementation-map.json): feature scheduling and a preserved disposition for every source acceptance criterion.
+The original backend criteria remain outstanding. Rendering a screen does not establish server authorization, database durability, atomic stock reservations, trusted provider results or actual notifications.
 
-The backlog distinguishes confirmed scope from PM proposals. The student guide recommends a technology stack; it has not been installed or implemented. Later-release stories are optional; they do not all belong in the MVP.
+## Source structure
 
-## Structure
+- `src/App.tsx`: shell, routing, screen/state index.
+- `src/components/`: fields, forms, notices, dialogs, images and bag.
+- `src/pages/Shop.tsx`, `Checkout.tsx`: shopping/purchase UI.
+- `src/pages/account/`, `admin/`: focused feature modules; parent files own navigation/routes.
+- `src/types.ts`: view models and typed demo commands, integer USD cents.
+- `src/lib/commerce.tsx`: async demo adapter/context.
+- `src/lib/engine.ts`: immutable demo transitions, not a production backend.
+- `src/data/`: synthetic fixtures; `public/assets/`: original imagery/font/provenance.
+- `src/styles.css`, `interface.css`, feature styles: shared design and operational surfaces.
+- `tests/`: demo-model checks. Browser evidence is recorded separately.
 
-- `dist/index.html`: semantic shell and navigation
-- `dist/styles.css`: responsive design system and layouts
-- `dist/app.js`: illustrative catalogue and interaction logic
-- `dist/assets/`: local product photographs, campaign artwork, and font
-- `scripts/serve.mjs`: dependency-free local HTTP server
-- `PRODUCT.md`: confirmed product scope and open decisions
-- `DESIGN.md`: design tokens and implementation guidance
+## Assets and local files
 
-## Assets
+See [ASSETS.md](ASSETS.md). All products, prices, policies and reviews are illustrative; photographed trademarks do not imply affiliation.
 
-The campaign still life was generated for this concept. Product photography comes from Unsplash; the Archivo font comes from Google Fonts. Each asset has a provenance sidecar with its source URL or generation prompt. Photographed trademarks are not assertions of affiliation. See `ASSETS.md` for sources and terms.
-
-Local credentials, environment files, hosting identity, design-engine state, and screenshots are excluded by `.gitignore`. The tracked `dist/` folder is intentional: it is the editable, buildless application source and static hosting output.
+Source, assets and lockfiles belong in Git. Environment secrets, hosting identity, database dumps/volumes, dependencies, generated builds, screenshots and local helper state are excluded by `.gitignore`. A placeholder-only `.env.example` can be added when the backend needs configuration.

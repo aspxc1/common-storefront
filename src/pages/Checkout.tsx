@@ -416,13 +416,8 @@ export function Checkout() {
     </div>
   );
 }
-function Countdown({ ends }: { ends: number }) {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, []);
-  const seconds = Math.max(0, Math.floor((ends - now) / 1000));
+function Countdown({ ends, now }: { ends: number; now: number }) {
+  const seconds = Math.max(0, Math.ceil((ends - now) / 1000));
   return (
     <span role="timer">
       {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
@@ -438,6 +433,11 @@ export function Payment() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<"paid" | "failed" | "pending">("paid");
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
   if (!order)
     return (
       <div className="wrap">
@@ -453,7 +453,7 @@ export function Payment() {
     scenario === "expired" ||
     order.status === "cancelled" ||
     (order.reservationEnds !== undefined &&
-      order.reservationEnds < Date.now() &&
+      order.reservationEnds <= now &&
       order.payment !== "paid");
   const pending = order.payment === "pending" || scenario === "pending";
   const failed = order.payment === "failed" || scenario === "declined";
@@ -533,7 +533,14 @@ export function Payment() {
                     its status.
                   </p>
                 </ActionForm>
-                <Link className="text-link" to={`/account/orders/${order.id}`}>
+                <Link
+                  className="text-link"
+                  to={
+                    state.role === "guest"
+                      ? `/guest-order?order=${encodeURIComponent(order.id)}`
+                      : `/account/orders/${order.id}`
+                  }
+                >
                   View pending order
                 </Link>
               </>
@@ -563,7 +570,8 @@ export function Payment() {
                     <dt>Reservation remaining</dt>
                     <dd>
                       <Countdown
-                        ends={order.reservationEnds || Date.now() + 1800000}
+                        ends={order.reservationEnds || now + 1800000}
+                        now={now}
                       />
                     </dd>
                   </div>

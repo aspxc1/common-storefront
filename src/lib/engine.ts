@@ -75,6 +75,9 @@ export function applyCommand(
         ...s.user,
         name: c.name || s.user.name,
         email: c.email || s.user.email,
+        verified:
+          (!c.email || c.email.toLowerCase() === s.user.email.toLowerCase()) &&
+          s.user.verified,
       };
       break;
     case "signOut":
@@ -258,12 +261,31 @@ export function applyCommand(
       });
       break;
     }
+    case "expireOrder": {
+      const o = order(c.id);
+      if (
+        !o.bagSnapshot ||
+        o.payment === "paid" ||
+        o.payment === "refunded" ||
+        o.reservationEnds === undefined ||
+        now < o.reservationEnds
+      )
+        return current;
+      release(o);
+      o.status = "cancelled";
+      if (o.payment === "pending") o.payment = "failed";
+      o.timeline.push({
+        title: "Reservation expired",
+        date: new Date(now).toLocaleDateString("en-US"),
+      });
+      break;
+    }
     case "payOrder": {
       const o = order(c.id);
       if (o.payment === "paid" || o.payment === "refunded") break;
       if (
         o.status === "cancelled" ||
-        (o.reservationEnds !== undefined && now > o.reservationEnds)
+        (o.reservationEnds !== undefined && now >= o.reservationEnds)
       )
         throw new Error(
           "This reservation expired. Return to your bag for a fresh review.",
@@ -503,6 +525,16 @@ export function applyCommand(
       s.reviews = [...s.reviews.filter((r) => r.id !== c.review.id), c.review];
       break;
     case "savePromotion":
+      if (!Number.isInteger(c.promotion.percent))
+        throw new Error("Use a whole integer percentage.");
+      if (
+        s.promotions.some(
+          (p) =>
+            p.id !== c.promotion.id &&
+            p.code.toUpperCase() === c.promotion.code.trim().toUpperCase(),
+        )
+      )
+        throw new Error("Promotion codes must be unique.");
       if (
         !c.promotion.code.trim() ||
         c.promotion.percent < 1 ||
@@ -511,10 +543,22 @@ export function applyCommand(
         throw new Error("Use a code and a discount between 1% and 90%.");
       s.promotions = [
         ...s.promotions.filter((p) => p.id !== c.promotion.id),
-        c.promotion,
+        { ...c.promotion, code: c.promotion.code.trim().toUpperCase() },
       ];
       break;
     case "saveCollection":
+      if (!c.collection.title.trim() || !c.collection.productIds.length)
+        throw new Error("Add a collection title and at least one product.");
+      if (
+        c.collection.active &&
+        c.collection.productIds.some(
+          (id) =>
+            !s.products.some((p) => p.id === id && p.status === "published"),
+        )
+      )
+        throw new Error(
+          "Publish the selected products before activating this collection.",
+        );
       s.collections = [
         ...s.collections.filter((x) => x.id !== c.collection.id),
         c.collection,
@@ -522,6 +566,8 @@ export function applyCommand(
       break;
     case "retryMail": {
       const m = s.mail.find((m) => m.id === c.id);
+      if (!m || m.status !== "failed")
+        throw new Error("Only failed deliveries can be retried.");
       if (m) {
         m.attempts++;
         m.status = "sent";

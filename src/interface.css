@@ -646,6 +646,12 @@ main:focus {
   }
 }
 @media (max-width: 700px) {
+  .announcement > span {
+    display: none;
+  }
+  .announcement {
+    justify-content: center;
+  }
   .header-actions {
     gap: 4px;
   }

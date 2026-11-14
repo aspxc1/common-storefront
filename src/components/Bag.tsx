@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { useCommerce } from "../lib/commerce";
 import { quote } from "../lib/engine";
 import { Empty, Icon, money, Notice, ProductImage } from "./ui";
-export function BagContents({ close = () => {} }: { close?: () => void }) {
+export function BagContents({ close }: { close?: () => void }) {
   const { state, run } = useCommerce();
   const [error, setError] = useState("");
   const [pending, setPending] = useState("");
@@ -98,13 +98,20 @@ export function BagContents({ close = () => {} }: { close?: () => void }) {
           Continue to checkout
           <Icon />
         </Link>
-        <button className="continue-shopping" onClick={close}>
-          Keep looking around
-        </button>
+        {close ? (
+          <button className="continue-shopping" onClick={close}>
+            Keep looking around
+          </button>
+        ) : (
+          <Link className="continue-shopping" to="/shop">
+            Keep looking around
+          </Link>
+        )}
       </div>
     </>
   ) : (
     <Empty
+      onAction={close}
       title="Room for something good."
       description="Your bag is empty. Find your next everyday favorite."
     />
