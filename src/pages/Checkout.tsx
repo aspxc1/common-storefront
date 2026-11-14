@@ -1,0 +1,679 @@
+import { useEffect, useRef, useState } from "react";
+import {
+  Link,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from "react-router-dom";
+import { useCommerce } from "../lib/commerce";
+import { quote } from "../lib/engine";
+import type { Address, Order } from "../types";
+import {
+  ActionForm,
+  Empty,
+  Field,
+  Icon,
+  money,
+  Notice,
+  PageHeading,
+  ProductImage,
+  StateBoundary,
+  useScenario,
+} from "../components/ui";
+
+export function OrderSummary({
+  order,
+  promotion = "",
+}: {
+  order?: Order;
+  promotion?: string;
+}) {
+  const { state } = useCommerce();
+  const lines =
+    order?.items ||
+    state.bag.map((l) => {
+      const p = state.products.find((p) => p.id === l.productId)!;
+      const v = p.variants.find((v) => v.id === l.variantId);
+      return {
+        ...l,
+        name: p.name,
+        image: p.image,
+        price: v?.price ?? p.price,
+        variant: `${v?.color} / ${v?.size}`,
+      };
+    });
+  let totals;
+  try {
+    totals = order || quote(state, promotion);
+  } catch {
+    totals = quote(state);
+  }
+  return (
+    <aside className="checkout-order">
+      <h2>
+        Your good finds <span>({lines.reduce((n, l) => n + l.qty, 0)})</span>
+      </h2>
+      {lines.map((l) => (
+        <div className="checkout-item" key={l.id}>
+          <ProductImage image={l.image} alt={l.name} />
+          <div>
+            {l.name}
+            <small>
+              {l.variant} · Qty {l.qty}
+            </small>
+          </div>
+          <strong>{money(l.price * l.qty)}</strong>
+        </div>
+      ))}
+      <div className="order-totals">
+        <div>
+          <span>Subtotal</span>
+          <span>{money(totals.subtotal)}</span>
+        </div>
+        <div>
+          <span>Sample delivery</span>
+          <span>{totals.shipping ? money(totals.shipping) : "On us"}</span>
+        </div>
+        {totals.discount > 0 && (
+          <div>
+            <span>Discount</span>
+            <span>−{money(totals.discount)}</span>
+          </div>
+        )}
+        <div>
+          <span>Demo tax</span>
+          <span>$0.00</span>
+        </div>
+        <div className="order-total">
+          <span>Total</span>
+          <strong>{money(totals.total)}</strong>
+        </div>
+      </div>
+      <p className="small-print">
+        USD · Illustrative pricing and tax. No payment is collected in this
+        frontend demo.
+      </p>
+    </aside>
+  );
+}
+export function Checkout() {
+  const { state, run } = useCommerce();
+  const navigate = useNavigate();
+  const scenario = useScenario();
+  const [params, setParams] = useSearchParams();
+  const [step, setStep] = useState(1);
+  const [address, setAddress] = useState<Address | undefined>(
+    state.addresses.find((a) => a.isDefault),
+  );
+  const [email, setEmail] = useState(
+    state.role !== "guest" ? state.user.email : "",
+  );
+  const [promo, setPromo] = useState("");
+  const [code, setCode] = useState("");
+  const [promoError, setPromoError] = useState("");
+  const [ack, setAck] = useState(false);
+  const [guest, setGuest] = useState(false);
+  const id = useRef("CM-" + crypto.randomUUID().slice(0, 8).toUpperCase());
+  const [pendingId, setPendingId] = useState("");
+  if (!state.bag.length)
+    return (
+      <div className="wrap">
+        <PageHeading title="Almost yours." />
+        <Empty
+          title="Start with a good find."
+          description="Add something to your bag before checkout."
+        />
+      </div>
+    );
+  const changed = scenario === "price-changed" || scenario === "stock-changed";
+  return (
+    <div className="wrap checkout-page">
+      <PageHeading
+        title="Almost yours."
+        description="A few details, then your good finds are on their way."
+      />
+      <StateBoundary>
+        <ol className="checkout-steps" aria-label="Checkout progress">
+          {["Delivery", "Review", "Payment"].map((t, i) => (
+            <li
+              key={t}
+              aria-current={step === i + 1 ? "step" : undefined}
+              className={step >= i + 1 ? "active" : ""}
+            >
+              <span>{i + 1}</span>
+              {t}
+            </li>
+          ))}
+        </ol>
+        {state.role === "guest" && !guest ? (
+          <div className="checkout-layout">
+            <section className="checkout-signin">
+              <h2>A good place to pick up.</h2>
+              <p>
+                Sign in for order history and a bag that follows you. Or try the
+                guest purchase flow.
+              </p>
+              <Link className="button red" to="/auth/login?next=/checkout">
+                Sign in to continue
+                <Icon />
+              </Link>
+              <Link className="text-link" to="/auth/register?next=/checkout">
+                Create an account
+              </Link>
+              <button className="button outline" onClick={() => setGuest(true)}>
+                Continue as a demo guest
+                <Icon />
+              </button>
+              <p className="muted">
+                Demo only. Use sample contact information.
+              </p>
+            </section>
+            <OrderSummary />
+          </div>
+        ) : (
+          <div className="checkout-layout">
+            <div>
+              <Notice>
+                Frontend demonstration · use sample details. Nothing is sent or
+                charged.
+              </Notice>
+              {scenario === "expired" && (
+                <Notice tone="warning" title="Your reservation expired.">
+                  Review your delivery details and start a fresh quote.{" "}
+                  <button
+                    className="text-link"
+                    onClick={() => {
+                      params.delete("state");
+                      setParams(params);
+                      setStep(1);
+                    }}
+                  >
+                    Start fresh
+                  </button>
+                </Notice>
+              )}
+              {step === 1 ? (
+                <ActionForm
+                  submitLabel="Continue to review"
+                  onSubmit={(data) => {
+                    setAddress({
+                      id: "checkout",
+                      label: "Delivery",
+                      name: String(data.get("name")),
+                      line1: String(data.get("line1")),
+                      city: String(data.get("city")),
+                      postalCode: String(data.get("postalCode")),
+                      country: String(data.get("country")),
+                      isDefault: false,
+                    });
+                    setEmail(String(data.get("email")));
+                    setStep(2);
+                  }}
+                >
+                  <h2>Where shall we send it?</h2>
+                  {state.role !== "guest" && state.addresses.length > 0 && (
+                    <label className="field">
+                      Use a saved address
+                      <select
+                        value={address?.id || ""}
+                        onChange={(e) =>
+                          setAddress(
+                            state.addresses.find(
+                              (a) => a.id === e.target.value,
+                            ),
+                          )
+                        }
+                      >
+                        <option value="">A new address</option>
+                        {state.addresses.map((a) => (
+                          <option value={a.id} key={a.id}>
+                            {a.label} — {a.line1}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <div className="field-grid" key={address?.id || "new"}>
+                    <Field
+                      label="Full name"
+                      name="name"
+                      defaultValue={address?.name}
+                    />
+                    <Field
+                      label="Email address"
+                      name="email"
+                      type="email"
+                      defaultValue={email}
+                    />
+                    <Field
+                      label="Street address"
+                      name="line1"
+                      defaultValue={address?.line1}
+                    />
+                    <Field
+                      label="City"
+                      name="city"
+                      defaultValue={address?.city}
+                    />
+                    <Field
+                      label="Postal code"
+                      name="postalCode"
+                      defaultValue={address?.postalCode}
+                    />
+                    <Field label="Country" name="country">
+                      <select
+                        id="field-country"
+                        name="country"
+                        required
+                        defaultValue="United States"
+                      >
+                        <option>United States</option>
+                      </select>
+                    </Field>
+                  </div>
+                  <div className="delivery-choice">
+                    <Icon name="truck" />
+                    <div>
+                      <strong>Standard delivery</strong>
+                      <p>
+                        Illustrative 3–5 working days.{" "}
+                        {quote(state).shipping ? "$5.00" : "Free delivery"}.
+                      </p>
+                    </div>
+                  </div>
+                </ActionForm>
+              ) : (
+                <>
+                  <div className="section-divider heading-row">
+                    <h2>A last little look.</h2>
+                    <button className="text-link" onClick={() => setStep(1)}>
+                      Edit delivery details
+                    </button>
+                  </div>
+                  <div className="review-address">
+                    <h3>Deliver to</h3>
+                    <p>
+                      {address?.name}
+                      <br />
+                      {address?.line1}
+                      <br />
+                      {address?.city}, {address?.postalCode}
+                      <br />
+                      {address?.country}
+                    </p>
+                    <p>{email}</p>
+                  </div>
+                  <div className="promo-form">
+                    <label className="field">
+                      Promotional code (optional)
+                      <input
+                        value={code}
+                        maxLength={32}
+                        onChange={(e) => setCode(e.target.value)}
+                      />
+                    </label>
+                    <button
+                      className="button outline"
+                      onClick={() => {
+                        try {
+                          quote(state, code);
+                          setPromo(code.toUpperCase());
+                          setPromoError("");
+                        } catch (e) {
+                          setPromoError((e as Error).message);
+                        }
+                      }}
+                    >
+                      Apply code
+                    </button>
+                  </div>
+                  {promoError && <Notice tone="error">{promoError}</Notice>}
+                  {promo && (
+                    <Notice tone="success">
+                      {promo} applied.{" "}
+                      <button
+                        className="text-link"
+                        onClick={() => {
+                          setPromo("");
+                          setCode("");
+                        }}
+                      >
+                        Remove
+                      </button>
+                    </Notice>
+                  )}
+                  {changed && (
+                    <Notice
+                      tone="warning"
+                      title={
+                        scenario === "price-changed"
+                          ? "A price has changed."
+                          : "Availability has changed."
+                      }
+                    >
+                      Your current selections and total are shown alongside.
+                      Review them before proceeding.{" "}
+                      <Link className="text-link" to="/bag">
+                        Edit your bag
+                      </Link>
+                    </Notice>
+                  )}
+                  <ActionForm
+                    submitLabel="Continue to payment"
+                    onSubmit={async () => {
+                      if (changed && !ack)
+                        throw new Error(
+                          "Confirm that you reviewed the updated quote.",
+                        );
+                      if (!address) throw new Error("Add a delivery address.");
+                      const existing = state.orders.find(
+                        (o) => o.id === id.current,
+                      );
+                      if (existing) {
+                        setPendingId(existing.id);
+                        navigate(`/payment/${existing.id}`);
+                        return;
+                      }
+                      await run({
+                        type: "createOrder",
+                        id: id.current,
+                        address,
+                        email,
+                        promotion: promo,
+                      });
+                      setPendingId(id.current);
+                      navigate(`/payment/${id.current}`);
+                    }}
+                  >
+                    {changed && (
+                      <label className="check-row">
+                        <input
+                          type="checkbox"
+                          required
+                          checked={ack}
+                          onChange={(e) => setAck(e.target.checked)}
+                        />
+                        I have reviewed the current total and availability.
+                      </label>
+                    )}
+                    <p className="muted">
+                      Your selections will be held for 30 minutes. The next
+                      screen simulates a secure hosted payment handoff.
+                    </p>
+                  </ActionForm>
+                  {pendingId && (
+                    <Link className="text-link" to={`/payment/${pendingId}`}>
+                      Resume your pending checkout
+                    </Link>
+                  )}
+                </>
+              )}
+            </div>
+            <OrderSummary promotion={promo} />
+          </div>
+        )}
+      </StateBoundary>
+    </div>
+  );
+}
+function Countdown({ ends }: { ends: number }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const seconds = Math.max(0, Math.floor((ends - now) / 1000));
+  return (
+    <span role="timer">
+      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}
+    </span>
+  );
+}
+export function Payment() {
+  const { id } = useParams();
+  const { state, run } = useCommerce();
+  const navigate = useNavigate();
+  const scenario = useScenario();
+  const order = state.orders.find((o) => o.id === id);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [outcome, setOutcome] = useState<"paid" | "failed" | "pending">("paid");
+  if (!order)
+    return (
+      <div className="wrap">
+        <Empty
+          title="We couldn’t find that checkout."
+          description="Return to your bag and start a fresh checkout."
+          to="/bag"
+          action="Back to your bag"
+        />
+      </div>
+    );
+  const expired =
+    scenario === "expired" ||
+    order.status === "cancelled" ||
+    (order.reservationEnds !== undefined &&
+      order.reservationEnds < Date.now() &&
+      order.payment !== "paid");
+  const pending = order.payment === "pending" || scenario === "pending";
+  const failed = order.payment === "failed" || scenario === "declined";
+  async function pay(result: typeof outcome | "cancelled") {
+    setBusy(true);
+    setError("");
+    try {
+      await run({ type: "payOrder", id: order!.id, outcome: result });
+      if (result === "paid") navigate(`/confirmation/${order!.id}`);
+      if (result === "cancelled") navigate("/bag?state=payment-cancelled");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="wrap checkout-page">
+      <PageHeading
+        title={
+          expired
+            ? "A fresh start."
+            : pending
+              ? "A little moment, please."
+              : "One last step."
+        }
+        description="A preview of the hosted payment handoff."
+      />
+      <StateBoundary>
+        <div className="checkout-layout">
+          <section className="payment-panel">
+            <div className="payment-brand">
+              <Icon name="lock" />
+              <strong>Common checkout</strong>
+              <span>Simulation</span>
+            </div>
+            <h2>
+              {expired
+                ? "Your reservation has ended."
+                : pending
+                  ? "We’re waiting for confirmation."
+                  : order.payment === "paid"
+                    ? "Your payment is confirmed."
+                    : "Ready when you are."}
+            </h2>
+            {order.payment === "paid" ? (
+              <Link to={`/confirmation/${order.id}`} className="button red">
+                View confirmation
+                <Icon />
+              </Link>
+            ) : expired ? (
+              <>
+                <p>
+                  Your bag is still here. Check availability and review current
+                  prices before trying again.
+                </p>
+                <Link to="/bag" className="button red">
+                  Return to your bag
+                  <Icon />
+                </Link>
+              </>
+            ) : pending ? (
+              <>
+                <Notice title="Please don’t place another order.">
+                  You can leave this page. The order will show its latest
+                  payment status when you return.
+                </Notice>
+                <ActionForm
+                  submitLabel="Check payment status"
+                  onSubmit={async () => {
+                    await run({ type: "reconcileOrder", id: order.id });
+                    navigate(`/confirmation/${order.id}`);
+                  }}
+                >
+                  <p>
+                    This demo resolves the pending test payment when you check
+                    its status.
+                  </p>
+                </ActionForm>
+                <Link className="text-link" to={`/account/orders/${order.id}`}>
+                  View pending order
+                </Link>
+              </>
+            ) : (
+              <>
+                {failed && (
+                  <Notice tone="error" title="The test payment was declined.">
+                    Your order is unpaid. Choose another test outcome and retry
+                    while the reservation is valid.
+                  </Notice>
+                )}
+                {scenario === "cancelled" && (
+                  <Notice tone="warning">
+                    Payment was cancelled. You haven’t been charged.
+                  </Notice>
+                )}
+                <p>
+                  A real backend will create a hosted provider session here.
+                  This frontend collects no card details.
+                </p>
+                <dl className="payment-facts">
+                  <div>
+                    <dt>Order</dt>
+                    <dd>{order.id}</dd>
+                  </div>
+                  <div>
+                    <dt>Reservation remaining</dt>
+                    <dd>
+                      <Countdown
+                        ends={order.reservationEnds || Date.now() + 1800000}
+                      />
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Amount</dt>
+                    <dd>{money(order.total)}</dd>
+                  </div>
+                </dl>
+                <fieldset className="test-payment-options">
+                  <legend>Choose a demo payment outcome</legend>
+                  {[
+                    ["paid", "Successful payment"],
+                    ["failed", "Declined payment"],
+                    ["pending", "Processing payment"],
+                  ].map(([v, label]) => (
+                    <label key={v}>
+                      <input
+                        type="radio"
+                        name="outcome"
+                        value={v}
+                        checked={outcome === v}
+                        onChange={() => setOutcome(v as typeof outcome)}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </fieldset>
+                {error && <Notice tone="error">{error}</Notice>}
+                <button
+                  className="button red"
+                  disabled={busy}
+                  onClick={() => pay(outcome)}
+                >
+                  {busy ? "Processing…" : "Simulate payment"}
+                  <Icon name="lock" />
+                </button>
+                <button
+                  className="text-link"
+                  disabled={busy}
+                  onClick={() => pay("cancelled")}
+                >
+                  Cancel and return to bag
+                </button>
+              </>
+            )}
+          </section>
+          <OrderSummary order={order} />
+        </div>
+      </StateBoundary>
+    </div>
+  );
+}
+export function Confirmation() {
+  const { id } = useParams();
+  const { state } = useCommerce();
+  const order = state.orders.find((o) => o.id === id);
+  if (!order || order.payment !== "paid")
+    return (
+      <div className="wrap">
+        <Empty
+          title="We’re still checking this order."
+          description="A success link alone does not confirm payment. Check your order’s latest status."
+          to={order ? `/payment/${order.id}` : "/account/orders"}
+          action="Check order status"
+        />
+      </div>
+    );
+  return (
+    <div className="wrap confirmation-page">
+      <section className="order-confirmation">
+        <span className="confirmation-icon">
+          <Icon name="check" />
+        </span>
+        <h1>
+          Good things.
+          <br />
+          Coming your way.
+        </h1>
+        <p>
+          Your demo order <strong>{order.id}</strong> is confirmed. No money was
+          charged and no goods will be shipped.
+        </p>
+        <div className="confirmation-items">
+          <span>{order.items.reduce((n, l) => n + l.qty, 0)} good finds</span>
+          <strong>{money(order.total)}</strong>
+        </div>
+        <div className="button-row">
+          <Link
+            to={
+              state.role === "guest"
+                ? `/guest-order?order=${order.id}`
+                : `/account/orders/${order.id}`
+            }
+            className="button red"
+          >
+            View your order
+            <Icon />
+          </Link>
+          <Link to="/shop" className="button outline">
+            Keep discovering
+            <Icon />
+          </Link>
+        </div>
+        {state.role === "guest" && (
+          <p className="small-print">
+            Guest proof demonstration: use {order.email} and {order.id}. A
+            backend must deliver and verify an order-scoped link.
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
