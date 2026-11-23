@@ -26,7 +26,7 @@ Only bag selections/favorite IDs persist (`common-ui-v2`). Profile/contact/addre
 
 ## Frontend feature inventory
 
-IDs reference [FEATURES.md](FEATURES.md). This is frontend coverage, not completion of the original backend acceptance criteria.
+Feature IDs below reference the frontend inventory and map into [BACKEND_PLAN.md](BACKEND_PLAN.md). This is frontend coverage, not completion of the backend implementation slices.
 
 | Feature | Route or visible consequence |
 |---|---|
@@ -83,4 +83,4 @@ Specific previews include unavailable variants, price/stock change, merge/confli
 
 The preview index also offers an explicitly selected eight-second expiry fixture in both local and hosted demos. It resets the session, creates a held final unit and lets the normal timer expire it, so expiry/release/fresh-checkout recovery can be checked without waiting 30 minutes. The demo provider expires due holds even away from the payment route. Real holds and release jobs must live on the server.
 
-Future HTTP results must drive field errors, canonical revisions, refreshed quotes and payment states. Query-string scenarios are review tools, not production error detection. Apply the [requirements register](REQUIREMENTS_REGISTER.md) within every backend slice, following the [student guide](STUDENT_IMPLEMENTATION_GUIDE.md).
+Future HTTP results must drive field errors, canonical revisions, refreshed quotes and payment states. Query-string scenarios are review tools, not production error detection. Implement each backend slice following [DECISIONS.md](DECISIONS.md) and [BACKEND_PLAN.md](BACKEND_PLAN.md).

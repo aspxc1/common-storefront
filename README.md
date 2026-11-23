@@ -6,7 +6,7 @@ A React + TypeScript ecommerce frontend for one retailer across multiple categor
 
 ## Run locally
 
-Use supported Node.js LTS (minimum 22.12) and npm.
+Use **Node.js 24** and npm (`npm.cmd` in Windows PowerShell if `npm.ps1` execution is restricted).
 
 ```sh
 npm ci
@@ -26,16 +26,14 @@ Deploy `build/` as static files. Hash routing requires no server rewrites. Gener
 
 Only variant IDs/quantities and saved product IDs persist in browser storage. Other demo changes reset on reload. Passwords, profile/contact/address inputs and payment details are not persisted or transmitted. Reset synthetic fixtures from the screen/state index.
 
-## Backend handoff
+## Backend plan & handoff
 
+- [Locked architecture & policy decisions](docs/DECISIONS.md)
+- [Backend implementation plan (M0–M7 + Extensions)](docs/BACKEND_PLAN.md)
 - [Frontend inventory and integration guide](docs/FRONTEND_HANDOFF.md)
-- [Completion checklist](docs/FRONTEND_COMPLETION.md)
-- [Current verification evidence](docs/FRONTEND_VALIDATION.md)
-- [Student stack/build order](docs/STUDENT_IMPLEMENTATION_GUIDE.md)
-- [System features](docs/FEATURES.md) and [implementation sequence](docs/superpowers/plans/2026-11-09-common-backend.md)
-- [Product backlog](docs/PRODUCT_BACKLOG.md), [structured backlog](docs/backlog.json), [requirements](docs/REQUIREMENTS_REGISTER.md), [criterion traceability](docs/implementation-map.json)
+- [Frontend verification evidence](docs/FRONTEND_VALIDATION.md)
 
-The original backend criteria remain outstanding. Rendering a screen does not establish server authorization, database durability, atomic stock reservations, trusted provider results or actual notifications.
+The backend slices (M0–M7) remain to be implemented. Rendering a screen in the demo does not establish server authorization, database durability, atomic stock reservations, trusted provider results or actual notifications.
 
 ## Source structure
 
