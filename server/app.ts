@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import express from "express";
 import type { Db } from "./db/index.ts";
 import { AppError, errorHandler } from "./errors.ts";
+import { createCatalogueRouter } from "./modules/catalogue/catalogue.routes.ts";
 
 /** Build the Express 5 application without binding a port so tests can manage lifecycle. */
 export function createApp(db: Db) {
@@ -32,6 +33,8 @@ export function createApp(db: Db) {
       });
     }
   });
+
+  app.use("/api", createCatalogueRouter(db));
 
   app.all("/api/{*splat}", (_req, _res, next) => {
     next(new AppError(404, "NOT_FOUND", "API endpoint not found."));

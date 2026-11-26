@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { check, index, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
 export const categories = pgTable("categories", {
   id: text("id").primaryKey(),
@@ -33,6 +33,8 @@ export const products = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [
+    index("products_status_category_idx").on(t.status, t.categoryId),
+    index("products_status_price_idx").on(t.status, t.priceCents),
     check("products_price_cents_positive", sql`${t.priceCents} > 0`),
     check(
       "products_status_valid",
@@ -56,6 +58,7 @@ export const variants = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [
+    index("variants_product_id_idx").on(t.productId),
     check("variants_on_hand_nonnegative", sql`${t.onHand} >= 0`),
     check(
       "variants_price_cents_positive",
