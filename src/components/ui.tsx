@@ -362,9 +362,15 @@ export function useScenario() {
 export function StateBoundary({
   children,
   emptyTitle,
+  status = "ready",
+  errorMessage,
+  onRetry,
 }: {
   children: ReactNode;
   emptyTitle?: string;
+  status?: "loading" | "error" | "ready";
+  errorMessage?: string;
+  onRetry?: () => void;
 }) {
   const [params, setParams] = useSearchParams();
   const scenario = params.get("state");
@@ -378,7 +384,7 @@ export function StateBoundary({
       window.removeEventListener("offline", update);
     };
   }, []);
-  if (scenario === "loading")
+  if (scenario === "loading" || (!scenario && status === "loading"))
     return (
       <div
         className="skeleton-layout"
@@ -391,7 +397,11 @@ export function StateBoundary({
         ))}
       </div>
     );
-  if (["error", "offline", "forbidden"].includes(scenario || "") || !online)
+  if (
+    ["error", "offline", "forbidden"].includes(scenario || "") ||
+    !online ||
+    (!scenario && status === "error")
+  )
     return (
       <div className="state-page">
         <Icon name="alert" />
@@ -405,13 +415,17 @@ export function StateBoundary({
         <p>
           {scenario === "forbidden"
             ? "Sign in with the right account to continue."
-            : "Your selections are safe. Check your connection and try again."}
+            : errorMessage ||
+              "Your selections are safe. Check your connection and try again."}
         </p>
         <button
           className="button red"
           onClick={() => {
-            params.delete("state");
-            setParams(params);
+            if (scenario) {
+              params.delete("state");
+              setParams(params);
+            }
+            onRetry?.();
           }}
         >
           Try again

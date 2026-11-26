@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -7,23 +8,53 @@ import {
   type ReactNode,
 } from "react";
 import { createInitialState } from "../data/seed";
+import { fetchCategories, fetchProducts } from "./api";
 import { applyCommand } from "./engine";
+import { isApiMode } from "./features";
 import type { CommerceState, Command, BagLine } from "../types";
+
+export type LoadStatus = "loading" | "error" | "ready";
+
 interface Context {
   state: CommerceState;
   run: (command: Command) => Promise<void>;
   notify: (text: string) => void;
+  catalogStatus: LoadStatus;
+  catalogError: string;
+  reloadCatalog: () => void;
 }
+
 const Commerce = createContext<Context | null>(null);
+
+function emptyApiState(): CommerceState {
+  return {
+    products: [],
+    categories: [],
+    bag: [],
+    saved: [],
+    role: "guest",
+    user: { name: "Guest", email: "", verified: false },
+    addresses: [],
+    orders: [],
+    returns: [],
+    reviews: [],
+    promotions: [],
+    audit: [],
+    mail: [],
+    collections: [],
+  };
+}
+
 function load() {
-  const s = createInitialState();
+  const s = isApiMode ? emptyApiState() : createInitialState();
   try {
     const saved = JSON.parse(localStorage.getItem("common-ui-v2") || "null");
     if (saved) {
       s.saved = Array.isArray(saved.saved)
         ? saved.saved.filter(
             (id: unknown) =>
-              typeof id === "string" && s.products.some((p) => p.id === id),
+              typeof id === "string" &&
+              (isApiMode || s.products.some((p) => p.id === id)),
           )
         : [];
       s.bag = Array.isArray(saved.bag)
@@ -31,14 +62,17 @@ function load() {
             (l: BagLine) =>
               l &&
               typeof l.id === "string" &&
+              typeof l.productId === "string" &&
+              typeof l.variantId === "string" &&
               Number.isInteger(l.qty) &&
               l.qty > 0 &&
               l.qty <= 9 &&
-              s.products.some(
-                (p) =>
-                  p.id === l.productId &&
-                  p.variants.some((v) => v.id === l.variantId),
-              ),
+              (isApiMode ||
+                s.products.some(
+                  (p) =>
+                    p.id === l.productId &&
+                    p.variants.some((v) => v.id === l.variantId),
+                )),
           )
         : [];
     }
@@ -47,7 +81,10 @@ function load() {
   }
   // Explicit development fixture, linked only from the screen/state index.
   // It exercises real timer-driven UI recovery without a 30-minute wait.
-  if (new URLSearchParams(window.location.search).get("fixture") === "expiry") {
+  if (
+    !isApiMode &&
+    new URLSearchParams(window.location.search).get("fixture") === "expiry"
+  ) {
     s.bag = [];
     const product = s.products[0];
     product.variants[0].stock = 1;
@@ -68,13 +105,56 @@ function load() {
   }
   return s;
 }
+
 export function CommerceProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(load);
   const current = useRef(state);
   const [notice, setNotice] = useState("");
+  const [catalogStatus, setCatalogStatus] = useState<LoadStatus>(
+    isApiMode ? "loading" : "ready",
+  );
+  const [catalogError, setCatalogError] = useState("");
+  const [reloadTick, setReloadTick] = useState(0);
+
+  const reloadCatalog = useCallback(() => {
+    if (isApiMode) setReloadTick((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!isApiMode) return;
+    let cancelled = false;
+    setCatalogStatus("loading");
+    setCatalogError("");
+    Promise.all([fetchCategories(), fetchProducts({ pageSize: 24 })])
+      .then(([cats, prods]) => {
+        if (cancelled) return;
+        const next: CommerceState = {
+          ...current.current,
+          categories: cats.items,
+          products: prods.items,
+        };
+        current.current = next;
+        setState(next);
+        setCatalogStatus("ready");
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setCatalogStatus("error");
+        setCatalogError(
+          err instanceof Error
+            ? err.message
+            : "Could not load the store catalogue.",
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [reloadTick]);
+
   // Demo counterpart of a durable server expiry job. It also runs when the
   // shopper leaves the payment route, and the reducer makes release idempotent.
   useEffect(() => {
+    if (isApiMode) return;
     const timer = window.setInterval(() => {
       const now = Date.now();
       let next = current.current;
@@ -96,12 +176,16 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     }, 1000);
     return () => window.clearInterval(timer);
   }, []);
+
   const notify = (text: string) => {
     setNotice(text);
     window.setTimeout(() => setNotice((n) => (n === text ? "" : n)), 5000);
   };
+
   const run = async (c: Command) => {
-    await new Promise((resolve) => window.setTimeout(resolve, 250));
+    if (!isApiMode) {
+      await new Promise((resolve) => window.setTimeout(resolve, 250));
+    }
     const next = applyCommand(current.current, c);
     current.current = next;
     setState(next);
@@ -114,8 +198,18 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
       /* browsing works without storage */
     }
   };
+
   return (
-    <Commerce.Provider value={{ state, run, notify }}>
+    <Commerce.Provider
+      value={{
+        state,
+        run,
+        notify,
+        catalogStatus,
+        catalogError,
+        reloadCatalog,
+      }}
+    >
       {children}
       <div className={`toast ${notice ? "visible" : ""}`} role="status">
         {notice}
@@ -123,6 +217,7 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     </Commerce.Provider>
   );
 }
+
 export function useCommerce() {
   const c = useContext(Commerce);
   if (!c) throw new Error("CommerceProvider missing");

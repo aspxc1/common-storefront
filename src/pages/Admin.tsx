@@ -1,4 +1,5 @@
 import { useCommerce } from "../lib/commerce";
+import { isLive, type FeatureKey } from "../lib/features";
 import { useState, useEffect } from "react";
 import {
   Heading,
@@ -19,32 +20,35 @@ import { Promotions, Collections } from "./admin/Merchandising";
 import { Metrics } from "./admin/Reporting";
 import "./admin.css";
 
-const navGroups = [
+const navGroups: {
+  title: string;
+  links: [string, string, FeatureKey?][];
+}[] = [
   {
     title: "Store",
     links: [
       ["", "Overview"],
-      ["products", "Products"],
-      ["categories", "Departments"],
-      ["inventory", "Inventory"],
+      ["products", "Products", "adminCatalogue"],
+      ["categories", "Departments", "adminCatalogue"],
+      ["inventory", "Inventory", "adminCatalogue"],
     ],
   },
   {
     title: "Orders & service",
     links: [
-      ["orders", "Orders"],
-      ["returns", "Returns"],
-      ["notifications", "Email delivery"],
-      ["reviews", "Reviews"],
+      ["orders", "Orders", "fulfillment"],
+      ["returns", "Returns", "returns"],
+      ["notifications", "Email delivery", "notifications"],
+      ["reviews", "Reviews", "reviews"],
     ],
   },
   {
     title: "Merchandising",
     links: [
-      ["promotions", "Promotions"],
-      ["collections", "Homepage collections"],
-      ["metrics", "Store metrics"],
-      ["audit", "Activity log"],
+      ["promotions", "Promotions", "promotions"],
+      ["collections", "Homepage collections", "collections"],
+      ["metrics", "Store metrics", "metrics"],
+      ["audit", "Activity log", "adminCatalogue"],
     ],
   },
 ];
@@ -120,22 +124,30 @@ export function AdminPages() {
           className={menu ? "is-open" : ""}
           aria-label="Store management"
         >
-          {navGroups.map((group) => (
-            <div className="admin-nav-group" key={group.title}>
-              <h2>{group.title}</h2>
-              {group.links.map(([path, label]) => (
-                <NavLink
-                  key={path}
-                  to={`/admin${path ? `/${path}` : ""}`}
-                  end={!path}
-                  onClick={() => setMenu(false)}
-                >
-                  {label}
-                  <Icon name="arrow" />
-                </NavLink>
-              ))}
-            </div>
-          ))}
+          {navGroups
+            .map((group) => ({
+              ...group,
+              links: group.links.filter(
+                ([, , feature]) => !feature || isLive(feature),
+              ),
+            }))
+            .filter((group) => group.links.length > 0)
+            .map((group) => (
+              <div className="admin-nav-group" key={group.title}>
+                <h2>{group.title}</h2>
+                {group.links.map(([path, label]) => (
+                  <NavLink
+                    key={path}
+                    to={`/admin${path ? `/${path}` : ""}`}
+                    end={!path}
+                    onClick={() => setMenu(false)}
+                  >
+                    {label}
+                    <Icon name="arrow" />
+                  </NavLink>
+                ))}
+              </div>
+            ))}
           <Link className="admin-back-store" to="/home">
             View the store
             <Icon name="northeast" />

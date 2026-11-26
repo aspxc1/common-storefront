@@ -7,6 +7,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { useCommerce } from "../lib/commerce";
+import { isLive, type FeatureKey } from "../lib/features";
 import { Empty, Icon, PageHeading, StateBoundary } from "../components/ui";
 import { AsyncAction } from "./account/shared";
 import { Overview } from "./account/Overview";
@@ -21,13 +22,13 @@ import "./account.css";
 export { AuthPage } from "./account/Auth";
 export { GuestOrderPage } from "./account/GuestOrder";
 
-const accountLinks = [
+const accountLinks: [string, string, FeatureKey?][] = [
   ["/account", "Overview"],
   ["/account/orders", "Orders"],
   ["/account/profile", "Your details"],
   ["/account/addresses", "Addresses"],
   ["/account/security", "Sign-in & security"],
-  ["/account/returns", "Returns & cancellations"],
+  ["/account/returns", "Returns & cancellations", "returns"],
   ["/saved", "Saved things"],
 ];
 
@@ -69,12 +70,14 @@ export function AccountPages() {
             </div>
           </div>
           <nav aria-label="Account">
-            {accountLinks.map(([to, label]) => (
-              <NavLink key={to} to={to} end={to === "/account"}>
-                {label}
-                <Icon />
-              </NavLink>
-            ))}
+            {accountLinks
+              .filter(([, , feature]) => !feature || isLive(feature))
+              .map(([to, label]) => (
+                <NavLink key={to} to={to} end={to === "/account"}>
+                  {label}
+                  <Icon />
+                </NavLink>
+              ))}
           </nav>
           <AsyncAction
             className="account-signout"

@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 import { useCommerce } from "../lib/commerce";
 import { quote } from "../lib/engine";
+import { isLive } from "../lib/features";
 import type { Address, Order } from "../types";
 import {
   ActionForm,
@@ -160,13 +161,20 @@ export function Checkout() {
               <Link className="text-link" to="/auth/register?next=/checkout">
                 Create an account
               </Link>
-              <button className="button outline" onClick={() => setGuest(true)}>
-                Continue as a demo guest
-                <Icon />
-              </button>
-              <p className="muted">
-                Demo only. Use sample contact information.
-              </p>
+              {isLive("guestCheckout") && (
+                <>
+                  <button
+                    className="button outline"
+                    onClick={() => setGuest(true)}
+                  >
+                    Continue as a demo guest
+                    <Icon />
+                  </button>
+                  <p className="muted">
+                    Demo only. Use sample contact information.
+                  </p>
+                </>
+              )}
             </section>
             <OrderSummary />
           </div>
@@ -303,44 +311,48 @@ export function Checkout() {
                     </p>
                     <p>{email}</p>
                   </div>
-                  <div className="promo-form">
-                    <label className="field">
-                      Promotional code (optional)
-                      <input
-                        value={code}
-                        maxLength={32}
-                        onChange={(e) => setCode(e.target.value)}
-                      />
-                    </label>
-                    <button
-                      className="button outline"
-                      onClick={() => {
-                        try {
-                          quote(state, code);
-                          setPromo(code.toUpperCase());
-                          setPromoError("");
-                        } catch (e) {
-                          setPromoError((e as Error).message);
-                        }
-                      }}
-                    >
-                      Apply code
-                    </button>
-                  </div>
-                  {promoError && <Notice tone="error">{promoError}</Notice>}
-                  {promo && (
-                    <Notice tone="success">
-                      {promo} applied.{" "}
-                      <button
-                        className="text-link"
-                        onClick={() => {
-                          setPromo("");
-                          setCode("");
-                        }}
-                      >
-                        Remove
-                      </button>
-                    </Notice>
+                  {isLive("promotions") && (
+                    <>
+                      <div className="promo-form">
+                        <label className="field">
+                          Promotional code (optional)
+                          <input
+                            value={code}
+                            maxLength={32}
+                            onChange={(e) => setCode(e.target.value)}
+                          />
+                        </label>
+                        <button
+                          className="button outline"
+                          onClick={() => {
+                            try {
+                              quote(state, code);
+                              setPromo(code.toUpperCase());
+                              setPromoError("");
+                            } catch (e) {
+                              setPromoError((e as Error).message);
+                            }
+                          }}
+                        >
+                          Apply code
+                        </button>
+                      </div>
+                      {promoError && <Notice tone="error">{promoError}</Notice>}
+                      {promo && (
+                        <Notice tone="success">
+                          {promo} applied.{" "}
+                          <button
+                            className="text-link"
+                            onClick={() => {
+                              setPromo("");
+                              setCode("");
+                            }}
+                          >
+                            Remove
+                          </button>
+                        </Notice>
+                      )}
+                    </>
                   )}
                   {changed && (
                     <Notice

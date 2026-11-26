@@ -1,11 +1,18 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   Link,
   useNavigate,
   useParams,
   useSearchParams,
 } from "react-router-dom";
-import { useCommerce } from "../lib/commerce";
+import {
+  ApiError,
+  fetchProduct,
+  fetchProducts,
+  type ProductListResponse,
+} from "../lib/api";
+import { useCommerce, type LoadStatus } from "../lib/commerce";
+import { isApiMode } from "../lib/features";
 import type { Product } from "../types";
 import {
   Empty,
@@ -107,7 +114,7 @@ export function ProductCard({ product: p }: { product: Product }) {
   );
 }
 export function Home() {
-  const { state } = useCommerce();
+  const { state, catalogStatus, catalogError, reloadCatalog } = useCommerce();
   const [category, setCategory] = useState("All");
   const collection = state.collections.find((c) => c.active);
   const products = state.products
@@ -196,11 +203,17 @@ export function Home() {
             )}
           </div>
         </div>
-        <div className="products-grid">
-          {products.map((p) => (
-            <ProductCard product={p} key={p.id} />
-          ))}
-        </div>
+        <StateBoundary
+          status={catalogStatus}
+          errorMessage={catalogError}
+          onRetry={reloadCatalog}
+        >
+          <div className="products-grid">
+            {products.map((p) => (
+              <ProductCard product={p} key={p.id} />
+            ))}
+          </div>
+        </StateBoundary>
       </section>
       <section className="home-editorial">
         <Link
@@ -258,34 +271,95 @@ export function Catalog() {
   const stock = params.get("stock") === "available";
   const size = params.get("size") || "";
   const page = Math.max(1, Number(params.get("page")) || 1);
+  const [apiResult, setApiResult] = useState<ProductListResponse | null>(null);
+  const [apiStatus, setApiStatus] = useState<LoadStatus>(
+    isApiMode ? "loading" : "ready",
+  );
+  const [apiError, setApiError] = useState("");
+  const [retryTick, setRetryTick] = useState(0);
+
+  useEffect(() => {
+    if (!isApiMode) return;
+    let cancelled = false;
+    setApiStatus("loading");
+    setApiError("");
+    fetchProducts({
+      q,
+      category,
+      price,
+      size,
+      stock: stock ? "available" : "all",
+      sort,
+      page,
+    })
+      .then((res) => {
+        if (cancelled) return;
+        setApiResult(res);
+        setApiStatus("ready");
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setApiStatus("error");
+        setApiError(
+          err instanceof Error ? err.message : "Could not load products.",
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [q, category, price, size, stock, sort, page, retryTick]);
+
   const change = (name: string, value: string) => {
     const next = new URLSearchParams(params);
     value ? next.set(name, value) : next.delete(name);
     next.delete("page");
     setParams(next);
   };
-  let products = state.products.filter(
-    (p) =>
-      p.status === "published" &&
-      (category === "All" || p.category === category) &&
-      (!q ||
-        `${p.name} ${p.brand} ${p.description}`
-          .toLowerCase()
-          .includes(q.toLowerCase())) &&
-      (!stock || p.variants.some((v) => v.stock > 0)) &&
-      (!size || p.variants.some((v) => v.size === size && v.stock > 0)) &&
-      (price === "all" ||
-        (price === "under50"
-          ? p.price < 5000
-          : price === "50to100"
-            ? p.price >= 5000 && p.price <= 10000
-            : p.price > 10000)),
-  );
-  if (sort === "price-low") products.sort((a, b) => a.price - b.price);
-  if (sort === "price-high") products.sort((a, b) => b.price - a.price);
-  if (sort === "new") products.sort((a, b) => b.new - a.new);
-  const pages = Math.max(1, Math.ceil(products.length / 6));
-  const current = Math.min(page, pages);
+  const localProducts = isApiMode
+    ? []
+    : state.products.filter(
+        (p) =>
+          p.status === "published" &&
+          (category === "All" || p.category === category) &&
+          (!q ||
+            `${p.name} ${p.brand} ${p.description}`
+              .toLowerCase()
+              .includes(q.toLowerCase())) &&
+          (!stock || p.variants.some((v) => v.stock > 0)) &&
+          (!size || p.variants.some((v) => v.size === size && v.stock > 0)) &&
+          (price === "all" ||
+            (price === "under50"
+              ? p.price < 5000
+              : price === "50to100"
+                ? p.price >= 5000 && p.price <= 10000
+                : p.price > 10000)),
+      );
+  if (!isApiMode && sort === "price-low")
+    localProducts.sort((a, b) => a.price - b.price);
+  if (!isApiMode && sort === "price-high")
+    localProducts.sort((a, b) => b.price - a.price);
+  if (!isApiMode && sort === "new")
+    localProducts.sort((a, b) => b.new - a.new);
+
+  const totalCount = isApiMode ? (apiResult?.total ?? 0) : localProducts.length;
+  const pages = isApiMode
+    ? (apiResult?.pages ?? 1)
+    : Math.max(1, Math.ceil(localProducts.length / 6));
+  const current = isApiMode
+    ? (apiResult?.page ?? 1)
+    : Math.min(page, pages);
+  const pageItems = isApiMode
+    ? (apiResult?.items ?? [])
+    : localProducts.slice((current - 1) * 6, current * 6);
+  const sizeOptions = isApiMode
+    ? (apiResult?.availableSizes ?? [])
+    : Array.from(
+        new Set(
+          state.products
+            .filter((p) => p.category === category)
+            .flatMap((p) => p.sizes || []),
+        ),
+      );
   return (
     <div className="wrap">
       <PageHeading
@@ -301,7 +375,12 @@ export function Catalog() {
             : "For every part of your day. Explore all the departments, in one good place."
         }
       />
-      <StateBoundary emptyTitle="No finds this time.">
+      <StateBoundary
+        emptyTitle="No finds this time."
+        status={isApiMode ? apiStatus : "ready"}
+        errorMessage={apiError}
+        onRetry={() => setRetryTick((n) => n + 1)}
+      >
         <div className="catalog-layout">
           <aside
             className={`filter-sidebar ${filters ? "filters-open" : ""}`}
@@ -322,13 +401,13 @@ export function Catalog() {
                 >
                   {d.label}
                   <span>
-                    {
-                      state.products.filter(
-                        (p) =>
-                          p.status === "published" &&
-                          (d.id === "All" || p.category === d.id),
-                      ).length
-                    }
+                    {isApiMode
+                      ? (apiResult?.categoryCounts[d.id] ?? 0)
+                      : state.products.filter(
+                          (p) =>
+                            p.status === "published" &&
+                            (d.id === "All" || p.category === d.id),
+                        ).length}
                   </span>
                 </button>
               ))}
@@ -371,13 +450,7 @@ export function Catalog() {
                   onChange={(e) => change("size", e.target.value)}
                 >
                   <option value="">All sizes</option>
-                  {Array.from(
-                    new Set(
-                      state.products
-                        .filter((p) => p.category === category)
-                        .flatMap((p) => p.sizes || []),
-                    ),
-                  ).map((s) => (
+                  {sizeOptions.map((s) => (
                     <option key={s}>{s}</option>
                   ))}
                 </select>
@@ -399,8 +472,7 @@ export function Catalog() {
                 Filters
               </button>
               <span className="result-description">
-                {products.length} good{" "}
-                {products.length === 1 ? "find" : "finds"}
+                {totalCount} good {totalCount === 1 ? "find" : "finds"}
               </span>
               <label>
                 Sort by{" "}
@@ -417,10 +489,8 @@ export function Catalog() {
               </label>
             </div>
             <div className="products-grid">
-              {products.length ? (
-                products
-                  .slice((current - 1) * 6, current * 6)
-                  .map((p) => <ProductCard key={p.id} product={p} />)
+              {pageItems.length ? (
+                pageItems.map((p) => <ProductCard key={p.id} product={p} />)
               ) : (
                 <Empty
                   title="No finds this time."
@@ -455,12 +525,68 @@ export function ProductDetail() {
   const { id } = useParams();
   const { state, run, notify } = useCommerce();
   const scenario = useScenario();
-  const p = state.products.find((p) => p.id === id && p.status === "published");
   const [color, setColor] = useState("");
   const [size, setSize] = useState("");
   const [qty, setQty] = useState(1);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [remoteProduct, setRemoteProduct] = useState<Product | null>(null);
+  const [loadStatus, setLoadStatus] = useState<LoadStatus>(
+    isApiMode ? "loading" : "ready",
+  );
+  const [loadError, setLoadError] = useState("");
+  const [notFound, setNotFound] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
+
+  useEffect(() => {
+    if (!isApiMode || !id) return;
+    let cancelled = false;
+    setLoadStatus("loading");
+    setLoadError("");
+    setNotFound(false);
+    fetchProduct(id)
+      .then((res) => {
+        if (cancelled) return;
+        setRemoteProduct(res.product);
+        setLoadStatus("ready");
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        if (err instanceof ApiError && err.status === 404) {
+          setRemoteProduct(null);
+          setNotFound(true);
+          setLoadStatus("ready");
+          return;
+        }
+        setLoadStatus("error");
+        setLoadError(
+          err instanceof Error ? err.message : "Could not load this product.",
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, retryTick]);
+
+  if (isApiMode && loadStatus !== "ready") {
+    return (
+      <div className="wrap product-page">
+        <StateBoundary
+          status={loadStatus}
+          errorMessage={loadError}
+          onRetry={() => setRetryTick((n) => n + 1)}
+        >
+          <></>
+        </StateBoundary>
+      </div>
+    );
+  }
+
+  const p = isApiMode
+    ? notFound
+      ? undefined
+      : (remoteProduct ?? undefined)
+    : state.products.find((p) => p.id === id && p.status === "published");
   if (!p) return <NotFound />;
   const selectedColor = color || p.colors[0]?.[0];
   const v = p.variants.find(

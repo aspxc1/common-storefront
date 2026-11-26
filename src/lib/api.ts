@@ -1,0 +1,95 @@
+import type { Category, Product } from "../types";
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly fieldErrors?: Record<string, string[]>;
+
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    fieldErrors?: Record<string, string[]>,
+  ) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+/** Shared fetch wrapper sending same-origin cookies and throwing typed ApiErrors. */
+export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (init?.body && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  const res = await fetch(path, {
+    ...init,
+    headers,
+    credentials: "same-origin",
+  });
+
+  const data = (await res.json().catch(() => null)) as
+    | { error?: { code?: string; message?: string; fieldErrors?: Record<string, string[]> } }
+    | null;
+
+  if (!res.ok) {
+    throw new ApiError(
+      res.status,
+      data?.error?.code ?? "INTERNAL",
+      data?.error?.message ?? `Request failed (${res.status}).`,
+      data?.error?.fieldErrors,
+    );
+  }
+
+  return data as T;
+}
+
+export interface ProductListParams {
+  q?: string;
+  category?: string;
+  price?: string;
+  size?: string;
+  stock?: string;
+  sort?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ProductListResponse {
+  items: Product[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pages: number;
+  categoryCounts: Record<string, number>;
+  availableSizes: string[];
+}
+
+export function fetchCategories() {
+  return apiFetch<{ items: Category[] }>("/api/categories");
+}
+
+export function fetchProducts(params: ProductListParams = {}) {
+  const sp = new URLSearchParams();
+  if (params.q) sp.set("q", params.q);
+  if (params.category && params.category !== "All") {
+    sp.set("category", params.category);
+  }
+  if (params.price && params.price !== "all") sp.set("price", params.price);
+  if (params.size) sp.set("size", params.size);
+  if (params.stock === "available") sp.set("stock", "available");
+  if (params.sort && params.sort !== "featured") sp.set("sort", params.sort);
+  if (params.page && params.page > 1) sp.set("page", String(params.page));
+  if (params.pageSize) sp.set("pageSize", String(params.pageSize));
+  const qs = sp.toString();
+  return apiFetch<ProductListResponse>(`/api/products${qs ? `?${qs}` : ""}`);
+}
+
+export function fetchProduct(slug: string) {
+  return apiFetch<{ product: Product }>(
+    `/api/products/${encodeURIComponent(slug)}`,
+  );
+}
