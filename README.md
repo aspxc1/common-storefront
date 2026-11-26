@@ -10,14 +10,20 @@ Use **Node.js 24** and npm (`npm.cmd` in Windows PowerShell if `npm.ps1` executi
 
 ```sh
 npm ci
-npm run dev
+cp .env.example .env   # then set local Postgres credentials
+npm run db:migrate     # applies server/db/migrations to DATABASE_URL
+npm run db:seed        # seeds categories, products, and variants
+npm run dev            # runs Vite (:4173) + Express API (:3000) together
 ```
+
+> **Frontend-only demo without Postgres:** run `npm run dev:web` to inspect the static demo UI without starting the API.
 
 Open the URL printed by Vite. Start at `/#/home`, `/#/account`, `/#/admin` or `/#/preview`. The screen/state index includes synthetic customer/staff entry and recovery scenarios. Normal sign-in/management entry pages also have demo access.
 
 ```sh
-npm run check
-npm test
+npm run check          # TypeScript check (frontend + server)
+npm test               # frontend demo-model tests
+npm run test:api       # backend HTTP + Postgres integration tests
 npm run build
 npm run preview
 ```

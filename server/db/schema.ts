@@ -1,0 +1,65 @@
+import { sql } from "drizzle-orm";
+import { check, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+
+export const categories = pgTable("categories", {
+  id: text("id").primaryKey(),
+  label: text("label").notNull(),
+  short: text("short").notNull(),
+  sub: text("sub").notNull(),
+  icon: text("icon").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const products = pgTable(
+  "products",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    brand: text("brand").notNull(),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => categories.id),
+    priceCents: integer("price_cents").notNull(),
+    image: text("image").notNull(),
+    alt: text("alt").notNull(),
+    colors: jsonb("colors").$type<[string, string][]>().notNull(),
+    sizes: jsonb("sizes").$type<string[] | null>(),
+    badge: text("badge"),
+    newRank: integer("new_rank").notNull().default(0),
+    description: text("description").notNull(),
+    details: text("details").notNull(),
+    status: text("status").notNull().default("published"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    check("products_price_cents_positive", sql`${t.priceCents} > 0`),
+    check(
+      "products_status_valid",
+      sql`${t.status} IN ('draft', 'published', 'archived')`,
+    ),
+  ],
+);
+
+export const variants = pgTable(
+  "variants",
+  {
+    id: text("id").primaryKey(),
+    productId: text("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    sku: text("sku").notNull().unique(),
+    color: text("color").notNull(),
+    size: text("size").notNull(),
+    onHand: integer("on_hand").notNull(),
+    priceCents: integer("price_cents"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    check("variants_on_hand_nonnegative", sql`${t.onHand} >= 0`),
+    check(
+      "variants_price_cents_positive",
+      sql`${t.priceCents} IS NULL OR ${t.priceCents} > 0`,
+    ),
+  ],
+);
