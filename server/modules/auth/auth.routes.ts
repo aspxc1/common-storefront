@@ -33,8 +33,15 @@ function isUniqueViolation(err: unknown): boolean {
   if (!err || typeof err !== "object") {
     return false;
   }
-  const pgCode = (err as { code?: unknown }).code;
-  return pgCode === "23505";
+  const directCode = (err as { code?: unknown }).code;
+  if (directCode === "23505") {
+    return true;
+  }
+  const cause = (err as { cause?: unknown }).cause;
+  if (cause && typeof cause === "object") {
+    return (cause as { code?: unknown }).code === "23505";
+  }
+  return false;
 }
 
 /** Authentication routes and admin-guard check endpoint. */
