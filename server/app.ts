@@ -5,6 +5,7 @@ import { AppError, errorHandler } from "./errors.ts";
 import { attachSession, originCheck } from "./middleware/auth.ts";
 import { createAuthRouter } from "./modules/auth/auth.routes.ts";
 import { createCatalogueRouter } from "./modules/catalogue/catalogue.routes.ts";
+import { createAdminCatalogueRouter } from "./modules/admin/admin-catalogue.routes.ts";
 
 export interface CreateAppOptions {
   appUrl?: string;
@@ -46,6 +47,7 @@ export function createApp(db: Db, options: CreateAppOptions = {}) {
 
   app.use("/api", createAuthRouter(db));
   app.use("/api", createCatalogueRouter(db));
+  app.use("/api", createAdminCatalogueRouter(db));
 
   app.all("/api/{*splat}", (_req, _res, next) => {
     next(new AppError(404, "NOT_FOUND", "API endpoint not found."));
