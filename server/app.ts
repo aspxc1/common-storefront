@@ -2,11 +2,19 @@ import { sql } from "drizzle-orm";
 import express from "express";
 import type { Db } from "./db/index.ts";
 import { AppError, errorHandler } from "./errors.ts";
+import { attachSession, originCheck } from "./middleware/auth.ts";
+import { createAuthRouter } from "./modules/auth/auth.routes.ts";
 import { createCatalogueRouter } from "./modules/catalogue/catalogue.routes.ts";
 
+export interface CreateAppOptions {
+  appUrl?: string;
+}
+
 /** Build the Express 5 application without binding a port so tests can manage lifecycle. */
-export function createApp(db: Db) {
+export function createApp(db: Db, options: CreateAppOptions = {}) {
   const app = express();
+  const appUrl =
+    options.appUrl ?? process.env.APP_URL ?? "http://127.0.0.1:4173";
 
   app.use((req, res, next) => {
     const start = Date.now();
@@ -18,6 +26,8 @@ export function createApp(db: Db) {
   });
 
   app.use(express.json());
+  app.use(originCheck(appUrl));
+  app.use(attachSession(db));
 
   app.get("/api/health", async (_req, res) => {
     try {
@@ -34,6 +44,7 @@ export function createApp(db: Db) {
     }
   });
 
+  app.use("/api", createAuthRouter(db));
   app.use("/api", createCatalogueRouter(db));
 
   app.all("/api/{*splat}", (_req, _res, next) => {
