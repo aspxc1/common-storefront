@@ -6,6 +6,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { useCommerce } from "../../lib/commerce";
+import { isApiMode, isLive } from "../../lib/features";
 import {
   ActionForm,
   Empty,
@@ -44,7 +45,7 @@ export function AuthPage() {
 }
 
 function AuthScreen({ mode, next }: { mode: string; next: string }) {
-  const { state, run, notify } = useCommerce();
+  const { state, run, notify, login, register } = useCommerce();
   const navigate = useNavigate();
   const scenario = useScenario();
   const [done, setDone] = useState(false);
@@ -95,18 +96,22 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
                 ? "Confirm your email to finish setting up your account."
                 : "A few simple steps, then back to the good things."}
         </p>
-        <div className="auth-demo-note">
-          <Icon name="lock" />
-          <p>
-            This is a frontend preview. Use synthetic details only. Sign-in,
-            emails and password changes are simulated; passwords are never
-            saved.
-          </p>
-        </div>
-        <Link className="text-link" to="/guest-order">
-          Looking for a guest order?
-          <Icon />
-        </Link>
+        {!isApiMode && (
+          <div className="auth-demo-note">
+            <Icon name="lock" />
+            <p>
+              This is a frontend preview. Use synthetic details only. Sign-in,
+              emails and password changes are simulated; passwords are never
+              saved.
+            </p>
+          </div>
+        )}
+        {isLive("guestCheckout") && (
+          <Link className="text-link" to="/guest-order">
+            Looking for a guest order?
+            <Icon />
+          </Link>
+        )}
       </div>
       <div className="auth-content">
         {scenario === "session-expired" && (
@@ -120,6 +125,19 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
             <ActionForm
               submitLabel="Sign in"
               onSubmit={async (data) => {
+                if (isApiMode) {
+                  const user = await login({
+                    email: value(data, "email"),
+                    password: value(data, "password"),
+                  });
+                  const destination =
+                    user.role === "admin" && next === "/account"
+                      ? "/admin"
+                      : next;
+                  navigate(destination, { replace: true });
+                  notify(`Welcome back, ${user.name}.`);
+                  return;
+                }
                 if (value(data, "password").length < 8)
                   throw new Error(
                     "Enter a demo password of at least 8 characters, or use the demo account below.",
@@ -129,10 +147,10 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
             >
               <Field label="Email address" name="email" type="email" />
               <Field
-                label="Demo password"
+                label={isApiMode ? "Password" : "Demo password"}
                 name="password"
                 type="password"
-                pattern=".{8,}"
+                pattern={isApiMode ? undefined : ".{8,}"}
               />
               <Link
                 className="text-link auth-recover"
@@ -141,16 +159,20 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
                 Forgot your password?
               </Link>
             </ActionForm>
-            <div className="auth-divider">
-              <span>Or take a look around</span>
-            </div>
-            <AsyncAction
-              className="button outline auth-demo-button"
-              onClick={() => signIn("Avery Morgan", demoEmail)}
-            >
-              Use demo customer account
-              <Icon name="arrow" />
-            </AsyncAction>
+            {!isApiMode && (
+              <>
+                <div className="auth-divider">
+                  <span>Or take a look around</span>
+                </div>
+                <AsyncAction
+                  className="button outline auth-demo-button"
+                  onClick={() => signIn("Avery Morgan", demoEmail)}
+                >
+                  Use demo customer account
+                  <Icon name="arrow" />
+                </AsyncAction>
+              </>
+            )}
             <p className="auth-switch">
               New to Common?{" "}
               <Link className="text-link" to={`/auth/register${suffix}`}>
@@ -163,9 +185,19 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
           <>
             <h2>Create an account</h2>
             <ActionForm
-              submitLabel="Create demo account"
+              submitLabel={isApiMode ? "Create account" : "Create demo account"}
               onSubmit={async (data) => {
                 checkPasswords(data);
+                if (isApiMode) {
+                  const user = await register({
+                    name: value(data, "name"),
+                    email: value(data, "email"),
+                    password: value(data, "password"),
+                  });
+                  navigate(next, { replace: true });
+                  notify(`Welcome to Common, ${user.name}.`);
+                  return;
+                }
                 if (!data.get("agreement"))
                   throw new Error(
                     "Please acknowledge the preview before continuing.",
@@ -176,10 +208,12 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
               <Field label="Full name" name="name" />
               <Field label="Email address" name="email" type="email" />
               <PasswordFields />
-              <label className="account-check">
-                <input type="checkbox" name="agreement" required />
-                <span>I’m using made-up details in this frontend preview.</span>
-              </label>
+              {!isApiMode && (
+                <label className="account-check">
+                  <input type="checkbox" name="agreement" required />
+                  <span>I’m using made-up details in this frontend preview.</span>
+                </label>
+              )}
             </ActionForm>
             <p className="auth-switch">
               Already at home here?{" "}

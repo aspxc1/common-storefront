@@ -8,7 +8,15 @@ import {
   type ReactNode,
 } from "react";
 import { createInitialState } from "../data/seed";
-import { fetchCategories, fetchProducts } from "./api";
+import {
+  fetchCategories,
+  fetchMe,
+  fetchProducts,
+  loginAccount,
+  logoutAccount,
+  registerAccount,
+  type AuthUser,
+} from "./api";
 import { applyCommand } from "./engine";
 import { isApiMode } from "./features";
 import type { CommerceState, Command, BagLine } from "../types";
@@ -22,6 +30,13 @@ interface Context {
   catalogStatus: LoadStatus;
   catalogError: string;
   reloadCatalog: () => void;
+  authReady: boolean;
+  login: (input: { email: string; password: string }) => Promise<AuthUser>;
+  register: (input: {
+    name: string;
+    email: string;
+    password: string;
+  }) => Promise<AuthUser>;
 }
 
 const Commerce = createContext<Context | null>(null);
@@ -114,10 +129,39 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     isApiMode ? "loading" : "ready",
   );
   const [catalogError, setCatalogError] = useState("");
+  const [authReady, setAuthReady] = useState(!isApiMode);
   const [reloadTick, setReloadTick] = useState(0);
 
   const reloadCatalog = useCallback(() => {
     if (isApiMode) setReloadTick((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!isApiMode) return;
+    let cancelled = false;
+    fetchMe()
+      .then((res) => {
+        if (cancelled) return;
+        const authUser = res.user;
+        const next: CommerceState = {
+          ...current.current,
+          role: authUser ? authUser.role : "guest",
+          user: authUser
+            ? { name: authUser.name, email: authUser.email, verified: false }
+            : { name: "Guest", email: "", verified: false },
+        };
+        current.current = next;
+        setState(next);
+      })
+      .catch(() => {
+        /* keep guest state if /api/me is unreachable */
+      })
+      .finally(() => {
+        if (!cancelled) setAuthReady(true);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -182,7 +226,75 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     window.setTimeout(() => setNotice((n) => (n === text ? "" : n)), 5000);
   };
 
+  const applyAuthUser = (authUser: AuthUser) => {
+    const next: CommerceState = {
+      ...current.current,
+      role: authUser.role,
+      user: { name: authUser.name, email: authUser.email, verified: false },
+    };
+    current.current = next;
+    setState(next);
+  };
+
+  const login = async (input: {
+    email: string;
+    password: string;
+  }): Promise<AuthUser> => {
+    if (!isApiMode) {
+      await run({
+        type: "signIn",
+        role: "customer",
+        email: input.email,
+      });
+      return {
+        id: "demo-user",
+        name: current.current.user.name,
+        email: input.email,
+        role: "customer",
+      };
+    }
+    const res = await loginAccount(input);
+    applyAuthUser(res.user);
+    return res.user;
+  };
+
+  const register = async (input: {
+    name: string;
+    email: string;
+    password: string;
+  }): Promise<AuthUser> => {
+    if (!isApiMode) {
+      await run({
+        type: "signIn",
+        role: "customer",
+        name: input.name,
+        email: input.email,
+      });
+      return {
+        id: "demo-user",
+        name: input.name,
+        email: input.email,
+        role: "customer",
+      };
+    }
+    const res = await registerAccount(input);
+    applyAuthUser(res.user);
+    return res.user;
+  };
+
   const run = async (c: Command) => {
+    if (isApiMode && c.type === "signOut") {
+      await logoutAccount();
+      const next: CommerceState = {
+        ...current.current,
+        role: "guest",
+        user: { name: "Guest", email: "", verified: false },
+      };
+      current.current = next;
+      setState(next);
+      return;
+    }
+
     if (!isApiMode) {
       await new Promise((resolve) => window.setTimeout(resolve, 250));
     }
@@ -208,6 +320,9 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
         catalogStatus,
         catalogError,
         reloadCatalog,
+        authReady,
+        login,
+        register,
       }}
     >
       {children}

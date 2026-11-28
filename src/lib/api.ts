@@ -93,3 +93,38 @@ export function fetchProduct(slug: string) {
     `/api/products/${encodeURIComponent(slug)}`,
   );
 }
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  role: "customer" | "admin";
+}
+
+export function fetchMe() {
+  return apiFetch<{ user: AuthUser | null }>("/api/me");
+}
+
+export function registerAccount(input: {
+  name: string;
+  email: string;
+  password: string;
+}) {
+  return apiFetch<{ user: AuthUser }>("/api/auth/register", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function loginAccount(input: { email: string; password: string }) {
+  return apiFetch<{ user: AuthUser }>("/api/auth/login", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function logoutAccount() {
+  return apiFetch<{ ok: boolean }>("/api/auth/logout", {
+    method: "POST",
+  });
+}

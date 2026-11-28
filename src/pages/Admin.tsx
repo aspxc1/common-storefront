@@ -1,13 +1,20 @@
 import { useCommerce } from "../lib/commerce";
-import { isLive, type FeatureKey } from "../lib/features";
+import { isApiMode, isLive, type FeatureKey } from "../lib/features";
 import { useState, useEffect } from "react";
 import {
   Heading,
   AsyncButton,
   ScreenBoundary,
   AdminEmpty,
+  text,
 } from "./admin/shared";
-import { Notice, Icon, ProductImage } from "../components/ui";
+import {
+  ActionForm,
+  Field,
+  Notice,
+  Icon,
+  ProductImage,
+} from "../components/ui";
 import { Link, NavLink, Routes, Route } from "react-router-dom";
 import { Overview } from "./admin/Overview";
 import { Products, Categories } from "./admin/Catalog";
@@ -54,12 +61,22 @@ const navGroups: {
 ];
 
 export function AdminPages() {
-  const { state, run } = useCommerce();
+  const { state, run, notify, authReady, login } = useCommerce();
   const [menu, setMenu] = useState(false);
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
     document.querySelector<HTMLElement>("main")?.focus({ preventScroll: true });
   }, [state.role]);
+  if (isApiMode && !authReady) {
+    return (
+      <div className="wrap admin-entry">
+        <Heading
+          title="Store management"
+          description="Checking your staff session…"
+        />
+      </div>
+    );
+  }
   if (state.role !== "admin")
     return (
       <div className="wrap admin-entry">
@@ -74,18 +91,49 @@ export function AdminPages() {
               Manage the catalogue, prepare orders, and look after the people
               who shop with Common.
             </p>
-            <Notice title="Frontend demonstration">
-              Use the demo store team role to explore. Changes stay in this
-              browser session. Real staff authentication and server permissions
-              will be connected later.
-            </Notice>
-            <AsyncButton
-              primary
-              onClick={() => run({ type: "signIn", role: "admin" })}
-            >
-              Enter demo store management
-              <Icon />
-            </AsyncButton>
+            {isApiMode ? (
+              <>
+                {state.role === "customer" && (
+                  <Notice tone="warning" title="Signed in as customer">
+                    You are currently signed in as {state.user.email}. Sign in
+                    with an administrator account to enter store management.
+                  </Notice>
+                )}
+                <ActionForm
+                  submitLabel="Sign in to store management"
+                  onSubmit={async (data) => {
+                    const user = await login({
+                      email: text(data, "email"),
+                      password: String(data.get("password") || ""),
+                    });
+                    if (user.role !== "admin") {
+                      throw new Error(
+                        "This account does not have administrator access.",
+                      );
+                    }
+                    notify(`Signed in as ${user.name}.`);
+                  }}
+                >
+                  <Field label="Staff email" name="email" type="email" />
+                  <Field label="Password" name="password" type="password" />
+                </ActionForm>
+              </>
+            ) : (
+              <>
+                <Notice title="Frontend demonstration">
+                  Use the demo store team role to explore. Changes stay in this
+                  browser session. Real staff authentication and server
+                  permissions will be connected later.
+                </Notice>
+                <AsyncButton
+                  primary
+                  onClick={() => run({ type: "signIn", role: "admin" })}
+                >
+                  Enter demo store management
+                  <Icon />
+                </AsyncButton>
+              </>
+            )}
             <Link className="text-link" to="/home">
               Back to the store
               <Icon />
@@ -156,8 +204,12 @@ export function AdminPages() {
       </aside>
       <section className="admin-main" aria-label="Store management workspace">
         <div className="admin-demo-line">
-          <span>Demo store team</span>
-          <span>Session changes · no live transactions</span>
+          <span>{isApiMode ? state.user.email : "Demo store team"}</span>
+          <span>
+            {isApiMode
+              ? "Authenticated staff session"
+              : "Session changes · no live transactions"}
+          </span>
         </div>
         <ScreenBoundary>
           <Routes>
