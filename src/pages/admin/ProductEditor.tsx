@@ -2,6 +2,7 @@ import type { Product, Variant } from "../../types";
 import { newId, AdminEmpty, cents, text, Heading } from "./shared";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useCommerce } from "../../lib/commerce";
+import { isApiMode } from "../../lib/features";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import { Icon, ProductImage, Notice, ConfirmButton } from "../../components/ui";
 
@@ -96,7 +97,14 @@ export function ProductEditor() {
       setPrice((original.price / 100).toFixed(2));
     }
     setSaved(false);
-  }, [id]);
+  }, [id, original?.id]);
+  useEffect(() => {
+    if (!id && !draft.category && state.categories[0]) {
+      setDraft((p) =>
+        p.category ? p : { ...p, category: state.categories[0].id },
+      );
+    }
+  }, [id, draft.category, state.categories]);
   if (id && !original)
     return (
       <AdminEmpty
@@ -184,7 +192,9 @@ export function ProductEditor() {
       setSaved(true);
       notify(
         status === "published"
-          ? "Product published in the demo store."
+          ? isApiMode
+            ? "Product published."
+            : "Product published in the demo store."
           : "Product saved.",
       );
       if (!id) navigate(`/admin/products/${product.id}`, { replace: true });
@@ -460,7 +470,11 @@ export function ProductEditor() {
               </div>
             )}
             <label className="field">
-              <span>Choose from the demo library</span>
+              <span>
+                {isApiMode
+                  ? "Choose from the image library"
+                  : "Choose from the demo library"}
+              </span>
               <select
                 value={draft.image.startsWith("data:") ? "local" : draft.image}
                 onChange={(e) => {
@@ -479,39 +493,41 @@ export function ProductEditor() {
                 ))}
               </select>
             </label>
-            <label className="field">
-              <span>Or choose a local image</span>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={mediaBusy || busy}
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  const request = ++mediaRequest.current;
-                  setMediaError("");
-                  if (!file) return;
-                  setMediaBusy(true);
-                  try {
-                    const image = await readLocalImage(file);
-                    if (request === mediaRequest.current)
-                      update("image", image);
-                  } catch (e) {
-                    if (request === mediaRequest.current)
-                      setMediaError(
-                        e instanceof Error
-                          ? e.message
-                          : "Choose another image.",
-                      );
-                  } finally {
-                    if (request === mediaRequest.current) setMediaBusy(false);
-                  }
-                }}
-              />
-              <small>
-                JPEG, PNG, or WebP · up to 5 MB. Preview stays in this session;
-                no file is uploaded.
-              </small>
-            </label>
+            {!isApiMode && (
+              <label className="field">
+                <span>Or choose a local image</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={mediaBusy || busy}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    const request = ++mediaRequest.current;
+                    setMediaError("");
+                    if (!file) return;
+                    setMediaBusy(true);
+                    try {
+                      const image = await readLocalImage(file);
+                      if (request === mediaRequest.current)
+                        update("image", image);
+                    } catch (e) {
+                      if (request === mediaRequest.current)
+                        setMediaError(
+                          e instanceof Error
+                            ? e.message
+                            : "Choose another image.",
+                        );
+                    } finally {
+                      if (request === mediaRequest.current) setMediaBusy(false);
+                    }
+                  }}
+                />
+                <small>
+                  JPEG, PNG, or WebP · up to 5 MB. Preview stays in this
+                  session; no file is uploaded.
+                </small>
+              </label>
+            )}
             {mediaBusy && (
               <p className="admin-muted" role="status">
                 Checking image…

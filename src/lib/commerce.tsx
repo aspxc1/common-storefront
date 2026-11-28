@@ -9,12 +9,19 @@ import {
 } from "react";
 import { createInitialState } from "../data/seed";
 import {
+  adjustAdminVariantStock,
+  createAdminProduct,
+  fetchAdminAudit,
+  fetchAdminCategories,
+  fetchAdminProducts,
   fetchCategories,
   fetchMe,
   fetchProducts,
   loginAccount,
   logoutAccount,
   registerAccount,
+  saveAdminCategory,
+  updateAdminProduct,
   type AuthUser,
 } from "./api";
 import { applyCommand } from "./engine";
@@ -165,17 +172,38 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!isApiMode) return;
+    if (!isApiMode || !authReady) return;
     let cancelled = false;
     setCatalogStatus("loading");
     setCatalogError("");
-    Promise.all([fetchCategories(), fetchProducts({ pageSize: 24 })])
-      .then(([cats, prods]) => {
+
+    const loadData =
+      state.role === "admin"
+        ? Promise.all([
+            fetchAdminCategories(),
+            fetchAdminProducts(),
+            fetchAdminAudit(),
+          ]).then(([cats, prods, audit]) => ({
+            categories: cats.items,
+            products: prods.items,
+            audit: audit.items,
+          }))
+        : Promise.all([fetchCategories(), fetchProducts({ pageSize: 24 })]).then(
+            ([cats, prods]) => ({
+              categories: cats.items,
+              products: prods.items,
+              audit: [],
+            }),
+          );
+
+    loadData
+      .then((loaded) => {
         if (cancelled) return;
         const next: CommerceState = {
           ...current.current,
-          categories: cats.items,
-          products: prods.items,
+          categories: loaded.categories,
+          products: loaded.products,
+          audit: loaded.audit,
         };
         current.current = next;
         setState(next);
@@ -193,7 +221,7 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [reloadTick]);
+  }, [reloadTick, authReady, state.role]);
 
   // Demo counterpart of a durable server expiry job. It also runs when the
   // shopper leaves the payment route, and the reducer makes release idempotent.
@@ -282,6 +310,22 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     return res.user;
   };
 
+  const refreshAdminData = async () => {
+    const [cats, prods, audit] = await Promise.all([
+      fetchAdminCategories(),
+      fetchAdminProducts(),
+      fetchAdminAudit(),
+    ]);
+    const next: CommerceState = {
+      ...current.current,
+      categories: cats.items,
+      products: prods.items,
+      audit: audit.items,
+    };
+    current.current = next;
+    setState(next);
+  };
+
   const run = async (c: Command) => {
     if (isApiMode && c.type === "signOut") {
       await logoutAccount();
@@ -289,9 +333,38 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
         ...current.current,
         role: "guest",
         user: { name: "Guest", email: "", verified: false },
+        audit: [],
       };
       current.current = next;
       setState(next);
+      return;
+    }
+
+    if (isApiMode && c.type === "saveCategory") {
+      await saveAdminCategory(c.category);
+      await refreshAdminData();
+      return;
+    }
+
+    if (isApiMode && c.type === "saveProduct") {
+      const exists = current.current.products.some(
+        (p) => p.id === c.product.id,
+      );
+      if (exists) {
+        await updateAdminProduct(c.product);
+      } else {
+        await createAdminProduct(c.product);
+      }
+      await refreshAdminData();
+      return;
+    }
+
+    if (isApiMode && c.type === "adjustStock") {
+      await adjustAdminVariantStock(c.variantId, {
+        delta: c.delta,
+        reason: c.reason,
+      });
+      await refreshAdminData();
       return;
     }
 

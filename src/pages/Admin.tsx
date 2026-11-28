@@ -154,7 +154,10 @@ export function AdminPages() {
       <aside className="admin-sidebar">
         <div className="admin-sidebar-heading">
           <Link to="/admin" className="admin-store-title">
-            Store management<span>Common / demo store team</span>
+            Store management
+            <span>
+              {isApiMode ? "Common / store management" : "Common / demo store team"}
+            </span>
           </Link>
           <button
             type="button"

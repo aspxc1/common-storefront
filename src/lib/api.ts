@@ -1,4 +1,4 @@
-import type { Category, Product } from "../types";
+import type { AuditEntry, Category, Product } from "../types";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -127,4 +127,57 @@ export function logoutAccount() {
   return apiFetch<{ ok: boolean }>("/api/auth/logout", {
     method: "POST",
   });
+}
+
+export function fetchAdminCategories() {
+  return apiFetch<{ items: Category[] }>("/api/admin/categories");
+}
+
+export function saveAdminCategory(category: Category) {
+  return apiFetch<{ category: Category }>("/api/admin/categories", {
+    method: "POST",
+    body: JSON.stringify(category),
+  });
+}
+
+export function fetchAdminProducts() {
+  return apiFetch<{ items: Product[] }>("/api/admin/products");
+}
+
+export function createAdminProduct(product: Product) {
+  return apiFetch<{ product: Product }>("/api/admin/products", {
+    method: "POST",
+    body: JSON.stringify(product),
+  });
+}
+
+export function updateAdminProduct(product: Product) {
+  return apiFetch<{ product: Product }>(
+    `/api/admin/products/${encodeURIComponent(product.id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(product),
+    },
+  );
+}
+
+export function adjustAdminVariantStock(
+  variantId: string,
+  input: { delta: number; reason: string },
+) {
+  return apiFetch<{
+    variant: {
+      variantId: string;
+      productId: string;
+      sku: string;
+      stock: number;
+    };
+  }>(`/api/admin/variants/${encodeURIComponent(variantId)}/stock-adjustments`, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function fetchAdminAudit() {
+  return apiFetch<{ items: AuditEntry[] }>("/api/admin/audit");
 }
