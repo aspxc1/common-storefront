@@ -121,3 +121,119 @@ export const auditLog = pgTable(
   },
   (t) => [index("audit_log_created_at_idx").on(t.createdAt)],
 );
+
+export interface OrderAddress {
+  label: string;
+  name: string;
+  line1: string;
+  city: string;
+  postalCode: string;
+  country: string;
+}
+
+export interface OrderTimelineEntry {
+  title: string;
+  date: string;
+}
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: text("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    idempotencyKey: text("idempotency_key").notNull(),
+    requestHash: text("request_hash").notNull(),
+    email: text("email").notNull(),
+    address: jsonb("address").$type<OrderAddress>().notNull(),
+    subtotalCents: integer("subtotal_cents").notNull(),
+    shippingCents: integer("shipping_cents").notNull(),
+    discountCents: integer("discount_cents").notNull().default(0),
+    totalCents: integer("total_cents").notNull(),
+    paymentStatus: text("payment_status").notNull().default("unpaid"),
+    fulfillmentStatus: text("fulfillment_status").notNull().default("pending"),
+    refundStatus: text("refund_status").notNull().default("none"),
+    refundedCents: integer("refunded_cents").notNull().default(0),
+    tracking: text("tracking").notNull().default(""),
+    timeline: jsonb("timeline").$type<OrderTimelineEntry[]>().notNull(),
+    reservationExpiresAt: timestamp("reservation_expires_at", {
+      withTimezone: true,
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("orders_user_idempotency_idx").on(t.userId, t.idempotencyKey),
+    index("orders_user_created_idx").on(t.userId, t.createdAt),
+    check(
+      "orders_totals_nonnegative",
+      sql`${t.subtotalCents} >= 0 AND ${t.shippingCents} >= 0 AND ${t.discountCents} >= 0 AND ${t.totalCents} >= 0 AND ${t.refundedCents} >= 0`,
+    ),
+    check(
+      "orders_payment_status_valid",
+      sql`${t.paymentStatus} IN ('unpaid', 'pending', 'paid', 'failed', 'refunded')`,
+    ),
+    check(
+      "orders_fulfillment_status_valid",
+      sql`${t.fulfillmentStatus} IN ('pending', 'packing', 'shipped', 'delivered', 'cancelled')`,
+    ),
+    check(
+      "orders_refund_status_valid",
+      sql`${t.refundStatus} IN ('none', 'pending', 'failed', 'succeeded')`,
+    ),
+  ],
+);
+
+export const orderItems = pgTable(
+  "order_items",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    productId: text("product_id").notNull(),
+    variantId: text("variant_id").notNull(),
+    sku: text("sku").notNull(),
+    name: text("name").notNull(),
+    image: text("image").notNull(),
+    variantLabel: text("variant_label").notNull(),
+    qty: integer("qty").notNull(),
+    unitPriceCents: integer("unit_price_cents").notNull(),
+  },
+  (t) => [
+    index("order_items_order_id_idx").on(t.orderId),
+    check("order_items_qty_valid", sql`${t.qty} > 0 AND ${t.qty} <= 9`),
+    check("order_items_price_positive", sql`${t.unitPriceCents} > 0`),
+  ],
+);
+
+export const stockReservations = pgTable(
+  "stock_reservations",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    variantId: text("variant_id")
+      .notNull()
+      .references(() => variants.id),
+    qty: integer("qty").notNull(),
+    status: text("status").notNull().default("active"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("stock_reservations_variant_active_idx").on(
+      t.variantId,
+      t.status,
+      t.expiresAt,
+    ),
+    index("stock_reservations_order_id_idx").on(t.orderId),
+    check("stock_reservations_qty_positive", sql`${t.qty} > 0`),
+    check(
+      "stock_reservations_status_valid",
+      sql`${t.status} IN ('active', 'consumed', 'released')`,
+    ),
+  ],
+);
