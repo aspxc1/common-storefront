@@ -19,8 +19,9 @@
     "db:migrate": "tsx server/db/migrate.ts",
     "db:seed": "tsx server/db/seed.ts",
     "admin:create": "tsx server/scripts/create-admin.ts",
-    "test": "tsx --test tests/*.test.ts",
-    "test:api": "tsx --test --test-concurrency=1 tests/api/*.test.ts"
+    "test": "vitest run tests/commerce.test.ts",
+    "test:api": "vitest run tests/api",
+    "test:watch": "vitest"
   },
   "dependencies": {
     "dotenv": "^18.0.10",
@@ -38,12 +39,15 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
+    "@types/supertest": "^7.2.1",
     "@vitejs/plugin-react": "^5.1.0",
     "concurrently": "^10.0.7",
     "drizzle-kit": "^0.31.11",
     "prettier": "^3.10.1",
+    "supertest": "^7.3.2",
     "tsx": "^4.20.0",
     "typescript": "~5.9.3",
-    "vite": "^7.2.0"
+    "vite": "^7.2.0",
+    "vitest": "^5.1.2"
   }
 }

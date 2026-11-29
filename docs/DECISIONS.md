@@ -8,7 +8,7 @@ This document locks the Gate 0, stack, seam, and commerce-policy decisions for t
 - **Language:** TypeScript in `strict` mode across frontend and backend.
 - **Repository layout:** Keep the existing React + Vite frontend at the repository root (`src/`, `public/`, `tests/`) and add `server/` alongside it (`server/app.ts`, `server/db/`, `server/modules/`, `server/middleware/`, `server/scripts/`). Do **not** restructure into `apps/web/`, `apps/api/`, or `packages/contracts/`.
 - **Build & dev scripts:** Single root `package.json` with `tsconfig.server.json`. Use `concurrently` for `npm run dev` and configure Vite to proxy `/api` and `/fake-pay` to `http://127.0.0.1:3000`. Standardize scripts: `dev`, `db:migrate`, `db:seed`, `db:reset`, `admin:create`, `test`, and `test:api`. (On Windows PowerShell, invoke `npm.cmd` if `npm.ps1` is blocked by execution policy.)
-- **Test runner:** Keep `node:test` + `tsx` + native `fetch` against a real listening Express server — no Vitest, Supertest, or Playwright prerequisites for Core. Use a separate `common_test` database, migrate once before the suite, `TRUNCATE ... CASCADE` between tests, and run DB test suites with `--test-concurrency=1`.
+- **Test runner:** **Vitest + Supertest** running in-process against the Express app — `tests/commerce.test.ts` for fast reducer unit tests and `tests/api/*.test.ts` with `fileParallelism: false` against the separate `common_test` database (migrate once before the suite, `TRUNCATE ... CASCADE` between tests).
 
 ## 2. Backend Stack & PostgreSQL on Windows
 
