@@ -1,8 +1,7 @@
-import { Router, type Request } from "express";
+import { Router } from "express";
 import type { Db } from "../../db/index.ts";
-import { AppError } from "../../errors.ts";
+import { readActor, readParamId } from "../../http.ts";
 import { requireAdmin } from "../../middleware/auth.ts";
-import type { SessionUser } from "../auth/session.ts";
 import {
   adjustStockSchema,
   adjustVariantStock,
@@ -14,23 +13,6 @@ import {
   saveProductSchema,
   upsertCategory,
 } from "./admin-catalogue.service.ts";
-
-function readActor(req: Request): SessionUser {
-  if (!req.user) {
-    throw new AppError(401, "UNAUTHENTICATED", "Please sign in to continue.");
-  }
-  return req.user;
-}
-
-function readParamId(value: string | string[] | undefined): string {
-  if (Array.isArray(value)) {
-    return value[0] ?? "";
-  }
-  if (typeof value === "string") {
-    return value;
-  }
-  return "";
-}
 
 /** Protected admin routes for managing categories, products, variant stock, and audit entries. */
 export function createAdminCatalogueRouter(db: Db): Router {

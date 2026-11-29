@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Db } from "../../db/index.ts";
 import { categories, products, variants } from "../../db/schema.ts";
 import { AppError } from "../../errors.ts";
+import { getActiveReservedMap } from "../orders/orders.service.ts";
 
 export interface PublicVariantDto {
   id: string;
@@ -71,13 +72,17 @@ function escapeLike(term: string) {
   return term.replace(/[\\%_]/g, "\\$&");
 }
 
-function toPublicVariant(v: typeof variants.$inferSelect): PublicVariantDto {
+function toPublicVariant(
+  v: typeof variants.$inferSelect,
+  reservedMap: Map<string, number>,
+): PublicVariantDto {
+  const reserved = reservedMap.get(v.id) ?? 0;
   return {
     id: v.id,
     sku: v.sku,
     color: v.color,
     size: v.size,
-    stock: v.onHand,
+    stock: Math.max(0, v.onHand - reserved),
     ...(v.priceCents !== null ? { price: v.priceCents } : {}),
   };
 }
@@ -86,7 +91,12 @@ function toPublicVariant(v: typeof variants.$inferSelect): PublicVariantDto {
 export function toPublicProduct(
   row: typeof products.$inferSelect,
   variantRows: (typeof variants.$inferSelect)[],
+  reservedMap: Map<string, number> = new Map<string, number>(),
 ): PublicProductDto {
+  const publicVariants: PublicVariantDto[] = [];
+  for (const v of variantRows) {
+    publicVariants.push(toPublicVariant(v, reservedMap));
+  }
   return {
     id: row.id,
     name: row.name,
@@ -102,7 +112,7 @@ export function toPublicProduct(
     description: row.description,
     details: row.details,
     status: "published",
-    variants: variantRows.map(toPublicVariant),
+    variants: publicVariants,
   };
 }
 
@@ -146,13 +156,13 @@ export async function listPublicProducts(db: Db, query: ProductListQuery) {
 
   if (query.stock === "available") {
     conditions.push(
-      sql`EXISTS (SELECT 1 FROM variants v WHERE v.product_id = ${products.id} AND v.on_hand > 0)`,
+      sql`EXISTS (SELECT 1 FROM variants v WHERE v.product_id = ${products.id} AND v.on_hand - COALESCE((SELECT SUM(sr.qty) FROM stock_reservations sr WHERE sr.variant_id = v.id AND sr.status = 'active' AND sr.expires_at > NOW()), 0) > 0)`,
     );
   }
 
   if (query.size) {
     conditions.push(
-      sql`EXISTS (SELECT 1 FROM variants v WHERE v.product_id = ${products.id} AND v.size = ${query.size} AND v.on_hand > 0)`,
+      sql`EXISTS (SELECT 1 FROM variants v WHERE v.product_id = ${products.id} AND v.size = ${query.size} AND v.on_hand - COALESCE((SELECT SUM(sr.qty) FROM stock_reservations sr WHERE sr.variant_id = v.id AND sr.status = 'active' AND sr.expires_at > NOW()), 0) > 0)`,
     );
   }
 
@@ -190,6 +200,11 @@ export async function listPublicProducts(db: Db, query: ProductListQuery) {
         .orderBy(asc(variants.id))
     : [];
 
+  const reservedMap = await getActiveReservedMap(
+    db,
+    variantRows.map((v) => v.id),
+  );
+
   const variantsByProduct = new Map<string, (typeof variants.$inferSelect)[]>();
   for (const v of variantRows) {
     const list = variantsByProduct.get(v.productId);
@@ -198,7 +213,7 @@ export async function listPublicProducts(db: Db, query: ProductListQuery) {
   }
 
   const items = productRows.map((p) =>
-    toPublicProduct(p, variantsByProduct.get(p.id) ?? []),
+    toPublicProduct(p, variantsByProduct.get(p.id) ?? [], reservedMap),
   );
 
   const categoryCountRows = await db
@@ -260,5 +275,10 @@ export async function getPublicProductBySlug(
     .where(eq(variants.productId, productRow.id))
     .orderBy(asc(variants.id));
 
-  return { product: toPublicProduct(productRow, variantRows) };
+  const reservedMap = await getActiveReservedMap(
+    db,
+    variantRows.map((v) => v.id),
+  );
+
+  return { product: toPublicProduct(productRow, variantRows, reservedMap) };
 }
