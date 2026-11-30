@@ -1,4 +1,4 @@
-import type { AuditEntry, Category, Product } from "../types";
+import type { Address, AuditEntry, Category, Order, Product } from "../types";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -180,4 +180,59 @@ export function adjustAdminVariantStock(
 
 export function fetchAdminAudit() {
   return apiFetch<{ items: AuditEntry[] }>("/api/admin/audit");
+}
+
+export interface CheckoutQuoteLine {
+  productId: string;
+  variantId: string;
+  sku: string;
+  name: string;
+  variant: string;
+  qty: number;
+  unitPrice: number;
+  lineTotal: number;
+  available: number;
+}
+
+export interface CheckoutQuote {
+  items: CheckoutQuoteLine[];
+  subtotal: number;
+  discount: number;
+  shipping: number;
+  total: number;
+}
+
+export function fetchCheckoutQuote(
+  items: { variantId: string; qty: number }[],
+) {
+  return apiFetch<{ quote: CheckoutQuote }>("/api/checkout/quote", {
+    method: "POST",
+    body: JSON.stringify({ items }),
+  });
+}
+
+export function createApiOrder(
+  idempotencyKey: string,
+  input: {
+    items: { variantId: string; qty: number }[];
+    address: Omit<Address, "id" | "isDefault">;
+    email?: string;
+    expectedTotal: number;
+  },
+) {
+  return apiFetch<{ order: Order }>("/api/orders", {
+    method: "POST",
+    headers: {
+      "Idempotency-Key": idempotencyKey,
+    },
+    body: JSON.stringify(input),
+  });
+}
+
+export function fetchOrders() {
+  return apiFetch<{ items: Order[] }>("/api/orders");
+}
+
+export function fetchOrder(id: string) {
+  return apiFetch<{ order: Order }>(`/api/orders/${encodeURIComponent(id)}`);
 }

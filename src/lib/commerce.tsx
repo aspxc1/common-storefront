@@ -11,11 +11,13 @@ import { createInitialState } from "../data/seed";
 import {
   adjustAdminVariantStock,
   createAdminProduct,
+  createApiOrder,
   fetchAdminAudit,
   fetchAdminCategories,
   fetchAdminProducts,
   fetchCategories,
   fetchMe,
+  fetchOrders,
   fetchProducts,
   loginAccount,
   logoutAccount,
@@ -26,7 +28,13 @@ import {
 } from "./api";
 import { applyCommand } from "./engine";
 import { isApiMode } from "./features";
-import type { CommerceState, Command, BagLine } from "../types";
+import type {
+  Address,
+  BagLine,
+  Command,
+  CommerceState,
+  Order,
+} from "../types";
 
 export type LoadStatus = "loading" | "error" | "ready";
 
@@ -44,6 +52,12 @@ interface Context {
     email: string;
     password: string;
   }) => Promise<AuthUser>;
+  placeOrder: (input: {
+    idempotencyKey: string;
+    address: Address;
+    email: string;
+    expectedTotal: number;
+  }) => Promise<Order>;
 }
 
 const Commerce = createContext<Context | null>(null);
@@ -177,24 +191,34 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     setCatalogStatus("loading");
     setCatalogError("");
 
+    const ordersPromise =
+      state.role !== "guest"
+        ? fetchOrders()
+        : Promise.resolve({ items: [] as Order[] });
+
     const loadData =
       state.role === "admin"
         ? Promise.all([
             fetchAdminCategories(),
             fetchAdminProducts(),
             fetchAdminAudit(),
-          ]).then(([cats, prods, audit]) => ({
+            ordersPromise,
+          ]).then(([cats, prods, audit, ords]) => ({
             categories: cats.items,
             products: prods.items,
             audit: audit.items,
+            orders: ords.items,
           }))
-        : Promise.all([fetchCategories(), fetchProducts({ pageSize: 24 })]).then(
-            ([cats, prods]) => ({
-              categories: cats.items,
-              products: prods.items,
-              audit: [],
-            }),
-          );
+        : Promise.all([
+            fetchCategories(),
+            fetchProducts({ pageSize: 24 }),
+            ordersPromise,
+          ]).then(([cats, prods, ords]) => ({
+            categories: cats.items,
+            products: prods.items,
+            audit: [],
+            orders: ords.items,
+          }));
 
     loadData
       .then((loaded) => {
@@ -204,6 +228,7 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
           categories: loaded.categories,
           products: loaded.products,
           audit: loaded.audit,
+          orders: loaded.orders,
         };
         current.current = next;
         setState(next);
@@ -334,6 +359,7 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
         role: "guest",
         user: { name: "Guest", email: "", verified: false },
         audit: [],
+        orders: [],
       };
       current.current = next;
       setState(next);
@@ -384,6 +410,51 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const placeOrder = async (input: {
+    idempotencyKey: string;
+    address: Address;
+    email: string;
+    expectedTotal: number;
+  }): Promise<Order> => {
+    const items = current.current.bag.map((l) => ({
+      variantId: l.variantId,
+      qty: l.qty,
+    }));
+    const res = await createApiOrder(input.idempotencyKey, {
+      items,
+      address: {
+        label: input.address.label || "Shipping",
+        name: input.address.name,
+        line1: input.address.line1,
+        city: input.address.city,
+        postalCode: input.address.postalCode,
+        country: input.address.country,
+      },
+      email: input.email.trim() || undefined,
+      expectedTotal: input.expectedTotal,
+    });
+    const next: CommerceState = {
+      ...current.current,
+      orders: [
+        res.order,
+        ...current.current.orders.filter((o) => o.id !== res.order.id),
+      ],
+      bag: [],
+    };
+    current.current = next;
+    setState(next);
+    try {
+      localStorage.setItem(
+        "common-ui-v2",
+        JSON.stringify({ bag: [], saved: next.saved }),
+      );
+    } catch {
+      /* browsing works without storage */
+    }
+    reloadCatalog();
+    return res.order;
+  };
+
   return (
     <Commerce.Provider
       value={{
@@ -396,6 +467,7 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
         authReady,
         login,
         register,
+        placeOrder,
       }}
     >
       {children}

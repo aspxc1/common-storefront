@@ -6,8 +6,9 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { useCommerce } from "../lib/commerce";
+import { ApiError, fetchCheckoutQuote, type CheckoutQuote } from "../lib/api";
 import { quote } from "../lib/engine";
-import { isLive } from "../lib/features";
+import { isApiMode, isLive } from "../lib/features";
 import type { Address, Order } from "../types";
 import {
   ActionForm,
@@ -25,29 +26,41 @@ import {
 export function OrderSummary({
   order,
   promotion = "",
+  liveQuote,
 }: {
   order?: Order;
   promotion?: string;
+  liveQuote?: CheckoutQuote;
 }) {
   const { state } = useCommerce();
+  const quoteLines = new Map(
+    liveQuote?.items.map((item) => [item.variantId, item]) ?? [],
+  );
   const lines =
     order?.items ||
     state.bag.map((l) => {
-      const p = state.products.find((p) => p.id === l.productId)!;
-      const v = p.variants.find((v) => v.id === l.variantId);
+      const p = state.products.find((p) => p.id === l.productId);
+      const v = p?.variants.find((v) => v.id === l.variantId);
+      const qLine = quoteLines.get(l.variantId);
       return {
         ...l,
-        name: p.name,
-        image: p.image,
-        price: v?.price ?? p.price,
-        variant: `${v?.color} / ${v?.size}`,
+        name: qLine?.name ?? p?.name ?? "Item",
+        image: p?.image ?? "",
+        price: qLine?.unitPrice ?? v?.price ?? p?.price ?? 0,
+        variant: qLine?.variant ?? (v ? `${v.color} / ${v.size}` : ""),
       };
     });
   let totals;
-  try {
-    totals = order || quote(state, promotion);
-  } catch {
-    totals = quote(state);
+  if (order) {
+    totals = order;
+  } else if (liveQuote) {
+    totals = liveQuote;
+  } else {
+    try {
+      totals = quote(state, promotion);
+    } catch {
+      totals = quote(state);
+    }
   }
   return (
     <aside className="checkout-order">
@@ -91,14 +104,15 @@ export function OrderSummary({
         </div>
       </div>
       <p className="small-print">
-        USD · Illustrative pricing and tax. No payment is collected in this
-        frontend demo.
+        {isApiMode
+          ? "USD · Final pricing calculated by the server."
+          : "USD · Illustrative pricing and tax. No payment is collected in this frontend demo."}
       </p>
     </aside>
   );
 }
 export function Checkout() {
-  const { state, run } = useCommerce();
+  const { state, run, placeOrder } = useCommerce();
   const navigate = useNavigate();
   const scenario = useScenario();
   const [params, setParams] = useSearchParams();
@@ -114,8 +128,42 @@ export function Checkout() {
   const [promoError, setPromoError] = useState("");
   const [ack, setAck] = useState(false);
   const [guest, setGuest] = useState(false);
+  const [liveQuote, setLiveQuote] = useState<CheckoutQuote | null>(null);
+  const [quoteError, setQuoteError] = useState("");
+  const [priceChanged, setPriceChanged] = useState(false);
   const id = useRef("CM-" + crypto.randomUUID().slice(0, 8).toUpperCase());
   const [pendingId, setPendingId] = useState("");
+
+  useEffect(() => {
+    if (!isApiMode || state.role === "guest" || state.bag.length === 0) {
+      return;
+    }
+    let cancelled = false;
+    setQuoteError("");
+    fetchCheckoutQuote(
+      state.bag.map((l) => ({ variantId: l.variantId, qty: l.qty })),
+    )
+      .then((res) => {
+        if (!cancelled) {
+          setLiveQuote(res.quote);
+          setQuoteError("");
+        }
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          setLiveQuote(null);
+          setQuoteError(
+            err instanceof Error
+              ? err.message
+              : "Could not calculate checkout quote.",
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [state.role, state.bag]);
+
   if (!state.bag.length)
     return (
       <div className="wrap">
@@ -126,7 +174,8 @@ export function Checkout() {
         />
       </div>
     );
-  const changed = scenario === "price-changed" || scenario === "stock-changed";
+  const changed =
+    priceChanged || scenario === "price-changed" || scenario === "stock-changed";
   return (
     <div className="wrap checkout-page">
       <PageHeading
@@ -185,6 +234,9 @@ export function Checkout() {
                 Frontend demonstration · use sample details. Nothing is sent or
                 charged.
               </Notice>
+              {isApiMode && quoteError && (
+                <Notice tone="error">{quoteError}</Notice>
+              )}
               {scenario === "expired" && (
                 <Notice tone="warning" title="Your reservation expired.">
                   Review your delivery details and start a fresh quote.{" "}
@@ -285,7 +337,10 @@ export function Checkout() {
                       <strong>Standard delivery</strong>
                       <p>
                         Illustrative 3–5 working days.{" "}
-                        {quote(state).shipping ? "$5.00" : "Free delivery"}.
+                        {(liveQuote ? liveQuote.shipping : quote(state).shipping)
+                          ? "$5.00"
+                          : "Free delivery"}
+                        .
                       </p>
                     </div>
                   </div>
@@ -358,7 +413,7 @@ export function Checkout() {
                     <Notice
                       tone="warning"
                       title={
-                        scenario === "price-changed"
+                        priceChanged || scenario === "price-changed"
                           ? "A price has changed."
                           : "Availability has changed."
                       }
@@ -378,6 +433,50 @@ export function Checkout() {
                           "Confirm that you reviewed the updated quote.",
                         );
                       if (!address) throw new Error("Add a delivery address.");
+                      if (isApiMode) {
+                        const items = state.bag.map((l) => ({
+                          variantId: l.variantId,
+                          qty: l.qty,
+                        }));
+                        let activeQuote = liveQuote;
+                        if (!activeQuote) {
+                          const refreshed = await fetchCheckoutQuote(items);
+                          activeQuote = refreshed.quote;
+                          setLiveQuote(activeQuote);
+                        }
+                        try {
+                          const created = await placeOrder({
+                            idempotencyKey: id.current,
+                            address,
+                            email,
+                            expectedTotal: activeQuote.total,
+                          });
+                          setPendingId(created.id);
+                          navigate(
+                            isLive("payments")
+                              ? `/payment/${created.id}`
+                              : `/account/orders/${created.id}`,
+                          );
+                          return;
+                        } catch (err: unknown) {
+                          if (
+                            err instanceof ApiError &&
+                            err.code === "PRICE_CHANGED"
+                          ) {
+                            const refreshed = await fetchCheckoutQuote(items);
+                            setLiveQuote(refreshed.quote);
+                            setPriceChanged(true);
+                            setAck(false);
+                            id.current =
+                              "CM-" +
+                              crypto.randomUUID().slice(0, 8).toUpperCase();
+                            throw new Error(
+                              "Item prices changed. Please review the updated total and confirm.",
+                            );
+                          }
+                          throw err;
+                        }
+                      }
                       const existing = state.orders.find(
                         (o) => o.id === id.current,
                       );
@@ -421,7 +520,7 @@ export function Checkout() {
                 </>
               )}
             </div>
-            <OrderSummary promotion={promo} />
+            <OrderSummary promotion={promo} liveQuote={liveQuote ?? undefined} />
           </div>
         )}
       </StateBoundary>
