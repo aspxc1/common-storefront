@@ -236,3 +236,28 @@ export function fetchOrders() {
 export function fetchOrder(id: string) {
   return apiFetch<{ order: Order }>(`/api/orders/${encodeURIComponent(id)}`);
 }
+
+export interface PaymentSession {
+  id: string;
+  orderId: string;
+  provider: string;
+  providerSessionId: string;
+  status: string;
+  amountCents: number;
+  currency: string;
+  checkoutUrl: string;
+}
+
+export function startApiPaymentSession(orderId: string) {
+  return apiFetch<{ session: PaymentSession }>(
+    `/api/orders/${encodeURIComponent(orderId)}/payment-session`,
+    { method: "POST" },
+  );
+}
+
+export function cancelApiOrder(orderId: string) {
+  return apiFetch<{ order: Order }>(
+    `/api/orders/${encodeURIComponent(orderId)}/cancel`,
+    { method: "POST" },
+  );
+}

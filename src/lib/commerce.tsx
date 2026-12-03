@@ -10,6 +10,7 @@ import {
 import { createInitialState } from "../data/seed";
 import {
   adjustAdminVariantStock,
+  cancelApiOrder,
   createAdminProduct,
   createApiOrder,
   fetchAdminAudit,
@@ -17,6 +18,7 @@ import {
   fetchAdminProducts,
   fetchCategories,
   fetchMe,
+  fetchOrder,
   fetchOrders,
   fetchProducts,
   loginAccount,
@@ -58,6 +60,7 @@ interface Context {
     email: string;
     expectedTotal: number;
   }) => Promise<Order>;
+  refreshOrder: (orderId: string) => Promise<Order | null>;
 }
 
 const Commerce = createContext<Context | null>(null);
@@ -394,6 +397,21 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    if (isApiMode && c.type === "cancelOrder") {
+      const res = await cancelApiOrder(c.id);
+      const next: CommerceState = {
+        ...current.current,
+        orders: [
+          res.order,
+          ...current.current.orders.filter((o) => o.id !== res.order.id),
+        ],
+      };
+      current.current = next;
+      setState(next);
+      reloadCatalog();
+      return;
+    }
+
     if (!isApiMode) {
       await new Promise((resolve) => window.setTimeout(resolve, 250));
     }
@@ -455,6 +473,30 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     return res.order;
   };
 
+  const refreshOrder = useCallback(
+    async (orderId: string): Promise<Order | null> => {
+      if (!isApiMode) {
+        return current.current.orders.find((o) => o.id === orderId) ?? null;
+      }
+      try {
+        const res = await fetchOrder(orderId);
+        const next: CommerceState = {
+          ...current.current,
+          orders: [
+            res.order,
+            ...current.current.orders.filter((o) => o.id !== res.order.id),
+          ],
+        };
+        current.current = next;
+        setState(next);
+        return res.order;
+      } catch {
+        return null;
+      }
+    },
+    [],
+  );
+
   return (
     <Commerce.Provider
       value={{
@@ -468,6 +510,7 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
         login,
         register,
         placeOrder,
+        refreshOrder,
       }}
     >
       {children}

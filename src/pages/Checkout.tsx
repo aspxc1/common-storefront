@@ -6,7 +6,12 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { useCommerce } from "../lib/commerce";
-import { ApiError, fetchCheckoutQuote, type CheckoutQuote } from "../lib/api";
+import {
+  ApiError,
+  fetchCheckoutQuote,
+  startApiPaymentSession,
+  type CheckoutQuote,
+} from "../lib/api";
 import { quote } from "../lib/engine";
 import { isApiMode, isLive } from "../lib/features";
 import type { Address, Order } from "../types";
@@ -537,7 +542,7 @@ function Countdown({ ends, now }: { ends: number; now: number }) {
 }
 export function Payment() {
   const { id } = useParams();
-  const { state, run } = useCommerce();
+  const { state, run, refreshOrder } = useCommerce();
   const navigate = useNavigate();
   const scenario = useScenario();
   const order = state.orders.find((o) => o.id === id);
@@ -549,6 +554,10 @@ export function Payment() {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, []);
+  useEffect(() => {
+    if (!isApiMode || !id) return;
+    void refreshOrder(id);
+  }, [id, refreshOrder]);
   if (!order)
     return (
       <div className="wrap">
@@ -568,10 +577,27 @@ export function Payment() {
       order.payment !== "paid");
   const pending = order.payment === "pending" || scenario === "pending";
   const failed = order.payment === "failed" || scenario === "declined";
+  async function startHostedPayment() {
+    if (!order) return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await startApiPaymentSession(order.id);
+      window.location.assign(res.session.checkoutUrl);
+    } catch (e) {
+      setError((e as Error).message);
+      setBusy(false);
+    }
+  }
   async function pay(result: typeof outcome | "cancelled") {
     setBusy(true);
     setError("");
     try {
+      if (isApiMode && result === "cancelled") {
+        await run({ type: "cancelOrder", id: order!.id });
+        navigate("/bag?state=payment-cancelled");
+        return;
+      }
       await run({ type: "payOrder", id: order!.id, outcome: result });
       if (result === "paid") navigate(`/confirmation/${order!.id}`);
       if (result === "cancelled") navigate("/bag?state=payment-cancelled");
@@ -632,18 +658,54 @@ export function Payment() {
                   You can leave this page. The order will show its latest
                   payment status when you return.
                 </Notice>
-                <ActionForm
-                  submitLabel="Check payment status"
-                  onSubmit={async () => {
-                    await run({ type: "reconcileOrder", id: order.id });
-                    navigate(`/confirmation/${order.id}`);
-                  }}
-                >
-                  <p>
-                    This demo resolves the pending test payment when you check
-                    its status.
-                  </p>
-                </ActionForm>
+                {isApiMode ? (
+                  <>
+                    <div className="button-row">
+                      <button
+                        className="button red"
+                        disabled={busy}
+                        onClick={startHostedPayment}
+                      >
+                        {busy ? "Redirecting…" : "Resume hosted checkout"}
+                        <Icon name="lock" />
+                      </button>
+                      <button
+                        className="button outline"
+                        disabled={busy}
+                        onClick={async () => {
+                          setError("");
+                          const latest = await refreshOrder(order.id);
+                          if (latest?.payment === "paid") {
+                            navigate(`/confirmation/${order.id}`);
+                          }
+                        }}
+                      >
+                        Check payment status
+                      </button>
+                    </div>
+                    {error && <Notice tone="error">{error}</Notice>}
+                    <button
+                      className="text-link"
+                      disabled={busy}
+                      onClick={() => pay("cancelled")}
+                    >
+                      Cancel order
+                    </button>
+                  </>
+                ) : (
+                  <ActionForm
+                    submitLabel="Check payment status"
+                    onSubmit={async () => {
+                      await run({ type: "reconcileOrder", id: order.id });
+                      navigate(`/confirmation/${order.id}`);
+                    }}
+                  >
+                    <p>
+                      This demo resolves the pending test payment when you check
+                      its status.
+                    </p>
+                  </ActionForm>
+                )}
                 <Link
                   className="text-link"
                   to={
@@ -659,8 +721,8 @@ export function Payment() {
               <>
                 {failed && (
                   <Notice tone="error" title="The test payment was declined.">
-                    Your order is unpaid. Choose another test outcome and retry
-                    while the reservation is valid.
+                    Your order is unpaid. Retry payment while your reservation
+                    is still valid.
                   </Notice>
                 )}
                 {scenario === "cancelled" && (
@@ -669,8 +731,9 @@ export function Payment() {
                   </Notice>
                 )}
                 <p>
-                  A real backend will create a hosted provider session here.
-                  This frontend collects no card details.
+                  {isApiMode
+                    ? "You will be redirected to our hosted sandbox checkout to complete payment. No card details are stored here."
+                    : "A real backend will create a hosted provider session here. This frontend collects no card details."}
                 </p>
                 <dl className="payment-facts">
                   <div>
@@ -691,41 +754,64 @@ export function Payment() {
                     <dd>{money(order.total)}</dd>
                   </div>
                 </dl>
-                <fieldset className="test-payment-options">
-                  <legend>Choose a demo payment outcome</legend>
-                  {[
-                    ["paid", "Successful payment"],
-                    ["failed", "Declined payment"],
-                    ["pending", "Processing payment"],
-                  ].map(([v, label]) => (
-                    <label key={v}>
-                      <input
-                        type="radio"
-                        name="outcome"
-                        value={v}
-                        checked={outcome === v}
-                        onChange={() => setOutcome(v as typeof outcome)}
-                      />
-                      {label}
-                    </label>
-                  ))}
-                </fieldset>
-                {error && <Notice tone="error">{error}</Notice>}
-                <button
-                  className="button red"
-                  disabled={busy}
-                  onClick={() => pay(outcome)}
-                >
-                  {busy ? "Processing…" : "Simulate payment"}
-                  <Icon name="lock" />
-                </button>
-                <button
-                  className="text-link"
-                  disabled={busy}
-                  onClick={() => pay("cancelled")}
-                >
-                  Cancel and return to bag
-                </button>
+                {isApiMode ? (
+                  <>
+                    {error && <Notice tone="error">{error}</Notice>}
+                    <button
+                      className="button red"
+                      disabled={busy}
+                      onClick={startHostedPayment}
+                    >
+                      {busy ? "Redirecting…" : "Continue to hosted checkout"}
+                      <Icon name="lock" />
+                    </button>
+                    <button
+                      className="text-link"
+                      disabled={busy}
+                      onClick={() => pay("cancelled")}
+                    >
+                      Cancel and return to bag
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <fieldset className="test-payment-options">
+                      <legend>Choose a demo payment outcome</legend>
+                      {[
+                        ["paid", "Successful payment"],
+                        ["failed", "Declined payment"],
+                        ["pending", "Processing payment"],
+                      ].map(([v, label]) => (
+                        <label key={v}>
+                          <input
+                            type="radio"
+                            name="outcome"
+                            value={v}
+                            checked={outcome === v}
+                            onChange={() => setOutcome(v as typeof outcome)}
+                          />
+                          {label}
+                        </label>
+                      ))}
+                    </fieldset>
+                    {error && <Notice tone="error">{error}</Notice>}
+                    <button
+                      className="button red"
+                      disabled={busy}
+                      onClick={() => pay(outcome)}
+                    >
+                      {busy ? "Processing…" : "Simulate payment"}
+                      <Icon name="lock" />
+                    </button>
+                    <button
+                      className="text-link"
+                      disabled={busy}
+                      onClick={() => pay("cancelled")}
+                    >
+                      Cancel and return to bag
+                    </button>
+                  </>
+                )}
               </>
             )}
           </section>
@@ -737,8 +823,47 @@ export function Payment() {
 }
 export function Confirmation() {
   const { id } = useParams();
-  const { state } = useCommerce();
+  const { state, refreshOrder } = useCommerce();
   const order = state.orders.find((o) => o.id === id);
+
+  useEffect(() => {
+    if (!isApiMode || !id) return;
+    if (
+      order &&
+      (order.payment === "paid" ||
+        order.status === "cancelled" ||
+        order.refundStatus !== "none")
+    ) {
+      return;
+    }
+    void refreshOrder(id);
+    const timer = window.setInterval(() => {
+      void refreshOrder(id);
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [id, order?.payment, order?.status, order?.refundStatus, refreshOrder]);
+
+  if (isApiMode && order && order.refundStatus !== "none") {
+    return (
+      <div className="wrap">
+        <Empty
+          title={
+            order.refundStatus === "succeeded"
+              ? "Your late payment was refunded."
+              : "Reservation expired before payment settled."
+          }
+          description={
+            order.refundStatus === "succeeded"
+              ? "Your 30-minute hold had already expired, so we refunded your payment automatically."
+              : "Your hold expired before confirmation and the automatic refund needs attention."
+          }
+          to={`/account/orders/${order.id}`}
+          action="View order details"
+        />
+      </div>
+    );
+  }
+
   if (!order || order.payment !== "paid")
     return (
       <div className="wrap">
