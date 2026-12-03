@@ -207,11 +207,11 @@ function deriveOrderStatus(row: typeof orders.$inferSelect): OrderStatusDto {
   if (row.paymentStatus === "paid") {
     return "paid";
   }
-  if (row.paymentStatus === "pending") {
-    return "processing";
-  }
   if (row.fulfillmentStatus === "cancelled") {
     return "cancelled";
+  }
+  if (row.paymentStatus === "pending") {
+    return "processing";
   }
   return "pending";
 }

@@ -7,9 +7,17 @@ import { createAuthRouter } from "./modules/auth/auth.routes.ts";
 import { createCatalogueRouter } from "./modules/catalogue/catalogue.routes.ts";
 import { createAdminCatalogueRouter } from "./modules/admin/admin-catalogue.routes.ts";
 import { createOrdersRouter } from "./modules/orders/orders.routes.ts";
+import {
+  createFakePayRouter,
+  createPaymentsRouter,
+  createPaymentWebhookRouter,
+} from "./modules/payments/payments.routes.ts";
+import { FakeProvider, type PaymentProvider } from "./modules/payments/provider.ts";
 
 export interface CreateAppOptions {
   appUrl?: string;
+  provider?: PaymentProvider;
+  webhookSecret?: string;
 }
 
 /** Build the Express 5 application without binding a port so tests can manage lifecycle. */
@@ -17,6 +25,14 @@ export function createApp(db: Db, options: CreateAppOptions = {}) {
   const app = express();
   const appUrl =
     options.appUrl ?? process.env.APP_URL ?? "http://127.0.0.1:4173";
+  const provider =
+    options.provider ??
+    new FakeProvider({
+      webhookSecret:
+        options.webhookSecret ??
+        process.env.PAYMENT_WEBHOOK_SECRET ??
+        "dev_fake_payment_webhook_secret",
+    });
 
   app.use((req, res, next) => {
     const start = Date.now();
@@ -27,9 +43,16 @@ export function createApp(db: Db, options: CreateAppOptions = {}) {
     next();
   });
 
+  // Mount webhook route BEFORE express.json() and originCheck so raw bytes stay intact.
+  app.use(createPaymentWebhookRouter(db, provider));
+
   app.use(express.json());
   app.use(originCheck(appUrl));
   app.use(attachSession(db));
+
+  if (provider instanceof FakeProvider) {
+    app.use(createFakePayRouter(db, provider));
+  }
 
   app.get("/api/health", async (_req, res) => {
     try {
@@ -50,6 +73,7 @@ export function createApp(db: Db, options: CreateAppOptions = {}) {
   app.use("/api", createCatalogueRouter(db));
   app.use("/api", createAdminCatalogueRouter(db));
   app.use("/api", createOrdersRouter(db));
+  app.use("/api", createPaymentsRouter(db, provider));
 
   app.all("/api/{*splat}", (_req, _res, next) => {
     next(new AppError(404, "NOT_FOUND", "API endpoint not found."));
