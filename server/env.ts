@@ -7,6 +7,10 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   TEST_DATABASE_URL: z.string().min(1).optional(),
   APP_URL: z.string().url().default("http://127.0.0.1:4173"),
+  PAYMENT_WEBHOOK_SECRET: z
+    .string()
+    .min(8)
+    .default("dev_fake_payment_webhook_secret"),
 });
 
 export type Env = z.infer<typeof envSchema>;

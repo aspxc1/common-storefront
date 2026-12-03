@@ -237,3 +237,46 @@ export const stockReservations = pgTable(
     ),
   ],
 );
+
+export const paymentSessions = pgTable(
+  "payment_sessions",
+  {
+    id: text("id").primaryKey(),
+    orderId: text("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    providerSessionId: text("provider_session_id").notNull().unique(),
+    status: text("status").notNull().default("open"),
+    amountCents: integer("amount_cents").notNull(),
+    currency: text("currency").notNull().default("USD"),
+    checkoutUrl: text("checkout_url").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    index("payment_sessions_order_status_idx").on(t.orderId, t.status),
+    check("payment_sessions_amount_nonnegative", sql`${t.amountCents} >= 0`),
+    check(
+      "payment_sessions_status_valid",
+      sql`${t.status} IN ('open', 'completed', 'failed', 'cancelled')`,
+    ),
+  ],
+);
+
+export const paymentEvents = pgTable(
+  "payment_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    eventId: text("event_id").notNull(),
+    provider: text("provider").notNull(),
+    eventType: text("event_type").notNull(),
+    orderId: text("order_id").references(() => orders.id, { onDelete: "set null" }),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    processedAt: timestamp("processed_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("payment_events_event_id_idx").on(t.eventId),
+    index("payment_events_order_id_idx").on(t.orderId),
+  ],
+);
