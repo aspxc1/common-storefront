@@ -384,10 +384,16 @@ legend {
 .product-info details p {
   overflow-wrap: anywhere;
 }
+.checkout-page {
+  padding: 0 0 60px;
+}
+.checkout-page .page-heading + .checkout-layout {
+  margin-top: 35px;
+}
 .checkout-steps {
   display: flex;
   gap: 40px;
-  padding: 0;
+  padding: 20px 0 0;
   margin: 0 0 35px;
   list-style: none;
   border-bottom: 1px solid var(--line);
@@ -398,6 +404,7 @@ legend {
   gap: 10px;
   color: var(--muted);
   padding: 0 0 16px;
+  margin-bottom: -1px;
   font-size: 13px;
   border-bottom: 2px solid transparent;
 }
@@ -409,6 +416,7 @@ legend {
   border: 1px solid currentColor;
   width: 24px;
   height: 24px;
+  flex-shrink: 0;
   display: grid;
   place-items: center;
   border-radius: 50%;
@@ -442,10 +450,17 @@ legend {
 .checkout-layout .notice:first-child {
   margin-top: 0;
 }
+.checkout-layout .action-form h2 {
+  font-size: 24px;
+  margin: 8px 0 0;
+}
 .checkout-order {
   align-self: start;
   position: sticky;
   top: 165px;
+}
+.checkout-order h2 {
+  margin: 0 0 20px;
 }
 .checkout-item img {
   width: 65px;
@@ -708,7 +723,9 @@ main:focus {
     order: 0;
   }
   .checkout-steps {
+    flex-wrap: wrap;
     gap: 25px;
+    row-gap: 12px;
   }
   .checkout-steps li {
     font-size: 12px;
