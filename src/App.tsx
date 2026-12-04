@@ -15,6 +15,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { CommerceProvider, useCommerce } from "./lib/commerce";
+import { isApiMode } from "./lib/features";
 import { Icon, PageHeading, Notice } from "./components/ui";
 import { BagDrawer } from "./components/Bag";
 import {
@@ -155,9 +156,11 @@ function Footer() {
         <div>
           <span>Good things, all together.</span>
           <p>
-            Frontend demo · Products, prices and policies are illustrative.
+            {isApiMode
+              ? "Fullstack e-commerce sandbox · Accounts, inventory, and orders are persisted."
+              : "Frontend demo · Products, prices and policies are illustrative."}
             <br />
-            No payments or real orders are processed.
+            No real products are shipped and no real payments are processed.
           </p>
         </div>
         <div className="footer-links">
@@ -199,8 +202,8 @@ class ErrorBoundary extends Component<
       <div className="wrap state-page">
         <h1>A little interruption.</h1>
         <p>
-          We couldn’t display this screen. Reload to start a fresh demo session;
-          your bag selections remain in this browser.
+          We couldn’t display this screen. Reload Common to continue; your bag
+          selections remain in this browser.
         </p>
         <button className="button red" onClick={() => location.reload()}>
           Reload Common
@@ -278,12 +281,16 @@ function Preview() {
     <div className="wrap preview-page">
       <PageHeading
         title="Every part of Common."
-        description="A working screen and state index for building the backend. Use synthetic details only."
+        description={
+          isApiMode
+            ? "A fullstack screen and state index for Common. No real products or payments are processed."
+            : "A working screen and state index for building the backend. Use synthetic details only."
+        }
       />
-      <Notice title="Frontend demonstration">
-        This index is a development companion. Shopping flows don’t expose test
-        controls. Current session: {state.role}. Fixtures reset on reload; bag
-        selections and favorites stay in this browser.
+      <Notice title={isApiMode ? "Fullstack sandbox" : "Frontend demonstration"}>
+        {isApiMode
+          ? `This index is a companion for inspecting Common’s screens and states. Current session: ${state.role}. Accounts, inventory, and orders are backed by PostgreSQL; no real products are shipped and no real payments are processed.`
+          : `This index is a development companion. Shopping flows don’t expose test controls. Current session: ${state.role}. Fixtures reset on reload; bag selections and favorites stay in this browser.`}
       </Notice>
       <div className="button-row">
         <button className="button red" onClick={() => role("customer")}>

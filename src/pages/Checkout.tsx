@@ -100,7 +100,7 @@ export function OrderSummary({
           </div>
         )}
         <div>
-          <span>Demo tax</span>
+          <span>{isApiMode ? "Estimated tax" : "Demo tax"}</span>
           <span>$0.00</span>
         </div>
         <div className="order-total">
@@ -110,7 +110,7 @@ export function OrderSummary({
       </div>
       <p className="small-print">
         {isApiMode
-          ? "USD · Final pricing calculated by the server."
+          ? "USD · Server-calculated pricing. Sandbox checkout — no real payment is processed."
           : "USD · Illustrative pricing and tax. No payment is collected in this frontend demo."}
       </p>
     </aside>
@@ -236,8 +236,9 @@ export function Checkout() {
           <div className="checkout-layout">
             <div>
               <Notice>
-                Frontend demonstration · use sample details. Nothing is sent or
-                charged.
+                {isApiMode
+                  ? "Fullstack sandbox checkout · Orders and stock holds are saved to the database, but no real payment is charged and no real goods are shipped."
+                  : "Frontend demonstration · use sample details. Nothing is sent or charged."}
               </Notice>
               {isApiMode && quoteError && (
                 <Notice tone="error">{quoteError}</Notice>
@@ -887,8 +888,9 @@ export function Confirmation() {
           Coming your way.
         </h1>
         <p>
-          Your demo order <strong>{order.id}</strong> is confirmed. No money was
-          charged and no goods will be shipped.
+          {isApiMode ? "Your order " : "Your demo order "}
+          <strong>{order.id}</strong> is confirmed. No real money was charged
+          and no real goods will be shipped.
         </p>
         <div className="confirmation-items">
           <span>{order.items.reduce((n, l) => n + l.qty, 0)} good finds</span>

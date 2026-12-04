@@ -7,7 +7,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { useCommerce } from "../lib/commerce";
-import { isLive, type FeatureKey } from "../lib/features";
+import { isApiMode, isLive, type FeatureKey } from "../lib/features";
 import { Empty, Icon, PageHeading, StateBoundary } from "../components/ui";
 import { AsyncAction } from "./account/shared";
 import { Overview } from "./account/Overview";
@@ -91,9 +91,19 @@ export function AccountPages() {
             <Icon name="arrow" />
           </AsyncAction>
           <p className="account-private-note">
-            Synthetic demo account.
-            <br />
-            Details stay in this session.
+            {isApiMode ? (
+              <>
+                Sandbox account.
+                <br />
+                No real orders or payments are processed.
+              </>
+            ) : (
+              <>
+                Synthetic demo account.
+                <br />
+                Details stay in this session.
+              </>
+            )}
           </p>
         </aside>
         <div className="account-main">

@@ -760,12 +760,14 @@ export function ProductDetail() {
             <details>
               <summary>Delivery & returns</summary>
               <p>
-                Sample standard delivery is $5, free from $100. Returns in this
-                demo illustrate a 30-day policy; no goods are shipped.
+                Standard delivery is $5, free from $100. Common is a fullstack
+                sandbox — no real goods are shipped and no real payments are
+                processed.
               </p>
             </details>
             <p className="detail-demo-note">
-              Products and policies are illustrative. No payment is collected.
+              Fullstack sandbox · No real products are shipped and no real
+              payments are processed.
             </p>
           </div>
         </section>
@@ -940,12 +942,13 @@ export function About() {
         tech and everyday essentials belong to one considered shopping
         experience.
       </p>
-      <h2>A concept you can try.</h2>
+      <h2>
+        {isApiMode ? "A fullstack storefront sandbox." : "A concept you can try."}
+      </h2>
       <p>
-        This frontend demonstrates shopping, accounts and store management with
-        synthetic data. No real account, payment, shipment or message is
-        created. Enter sample information only. Passwords and contact details
-        are not saved to browser storage.
+        {isApiMode
+          ? "Common is a fullstack e-commerce project backed by Express, Drizzle ORM, and PostgreSQL. Accounts, inventory holds, orders, and fulfillment updates are persisted on the server, while payments run through a sandbox simulator — no real products are shipped and no real payments are processed."
+          : "This frontend demonstrates shopping, accounts and store management with synthetic data. No real account, payment, shipment or message is created. Enter sample information only. Passwords and contact details are not saved to browser storage."}
       </p>
       <div className="button-row">
         <Link to="/shop" className="button red">
