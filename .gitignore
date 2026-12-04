@@ -23,12 +23,11 @@ Thumbs.db
 .openai/
 .git-sites/
 
-# Design working state and QA captures; retain product/design documentation
-.impeccable/questions/
-.impeccable/mocks/
-.impeccable/review/
-.impeccable/build/
-.impeccable/config.local.json
-.impeccable/hook.*.json
-.impeccable/live/
+# Design working state, executed plans, and local handoff docs
+.impeccable/
+docs/BACKEND_PLAN.md
+docs/FRONTEND_HANDOFF.md
+docs/FRONTEND_VALIDATION.md
+PRODUCT.md
+DESIGN.md
 work/

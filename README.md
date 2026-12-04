@@ -44,9 +44,6 @@ NODE_ENV=production npm run start:prod
 ## Architecture & Docs
 
 - [Locked architecture & policy decisions](docs/DECISIONS.md)
-- [Backend implementation roadmap (M0–M7 Core + Optional Extensions)](docs/BACKEND_PLAN.md)
-- [Frontend inventory and integration guide](docs/FRONTEND_HANDOFF.md)
-- [Frontend verification evidence](docs/FRONTEND_VALIDATION.md)
 
 ## Source Structure
 
