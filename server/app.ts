@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { sql } from "drizzle-orm";
 import express from "express";
 import type { Db } from "./db/index.ts";
@@ -19,6 +21,8 @@ export interface CreateAppOptions {
   appUrl?: string;
   provider?: PaymentProvider;
   webhookSecret?: string;
+  serveStatic?: boolean;
+  staticDir?: string;
 }
 
 /** Build the Express 5 application without binding a port so tests can manage lifecycle. */
@@ -80,6 +84,20 @@ export function createApp(db: Db, options: CreateAppOptions = {}) {
   app.all("/api/{*splat}", (_req, _res, next) => {
     next(new AppError(404, "NOT_FOUND", "API endpoint not found."));
   });
+
+  const shouldServeStatic =
+    options.serveStatic ?? process.env.NODE_ENV === "production";
+  if (shouldServeStatic) {
+    const staticDir =
+      options.staticDir ?? path.resolve(import.meta.dirname, "../build");
+    const indexHtmlPath = path.join(staticDir, "index.html");
+    if (fs.existsSync(indexHtmlPath)) {
+      app.use(express.static(staticDir));
+      app.get("/{*splat}", (_req, res) => {
+        res.sendFile(indexHtmlPath);
+      });
+    }
+  }
 
   app.use(errorHandler);
   return app;

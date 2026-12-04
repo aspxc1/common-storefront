@@ -16,8 +16,9 @@ const sweeper = setInterval(() => {
 }, RESERVATION_SWEEP_INTERVAL_MS);
 sweeper.unref();
 
-const server = app.listen(env.PORT, "127.0.0.1", () => {
-  console.log(`API listening on http://127.0.0.1:${env.PORT}`);
+const host = env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1";
+const server = app.listen(env.PORT, host, () => {
+  console.log(`API listening on http://${host}:${env.PORT}`);
 });
 
 function shutdown() {

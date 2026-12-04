@@ -13,8 +13,10 @@ import {
   cancelApiOrder,
   createAdminProduct,
   createApiOrder,
+  deliverAdminOrder,
   fetchAdminAudit,
   fetchAdminCategories,
+  fetchAdminOrders,
   fetchAdminProducts,
   fetchCategories,
   fetchMe,
@@ -23,8 +25,12 @@ import {
   fetchProducts,
   loginAccount,
   logoutAccount,
+  packAdminOrder,
+  reconcileAdminOrder,
+  refundAdminOrder,
   registerAccount,
   saveAdminCategory,
+  shipAdminOrder,
   updateAdminProduct,
   type AuthUser,
 } from "./api";
@@ -194,18 +200,13 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     setCatalogStatus("loading");
     setCatalogError("");
 
-    const ordersPromise =
-      state.role !== "guest"
-        ? fetchOrders()
-        : Promise.resolve({ items: [] as Order[] });
-
     const loadData =
       state.role === "admin"
         ? Promise.all([
             fetchAdminCategories(),
             fetchAdminProducts(),
             fetchAdminAudit(),
-            ordersPromise,
+            fetchAdminOrders(),
           ]).then(([cats, prods, audit, ords]) => ({
             categories: cats.items,
             products: prods.items,
@@ -215,7 +216,9 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
         : Promise.all([
             fetchCategories(),
             fetchProducts({ pageSize: 24 }),
-            ordersPromise,
+            state.role !== "guest"
+              ? fetchOrders()
+              : Promise.resolve({ items: [] as Order[] }),
           ]).then(([cats, prods, ords]) => ({
             categories: cats.items,
             products: prods.items,
@@ -339,16 +342,18 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
   };
 
   const refreshAdminData = async () => {
-    const [cats, prods, audit] = await Promise.all([
+    const [cats, prods, audit, ords] = await Promise.all([
       fetchAdminCategories(),
       fetchAdminProducts(),
       fetchAdminAudit(),
+      fetchAdminOrders(),
     ]);
     const next: CommerceState = {
       ...current.current,
       categories: cats.items,
       products: prods.items,
       audit: audit.items,
+      orders: ords.items,
     };
     current.current = next;
     setState(next);
@@ -409,6 +414,36 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
       current.current = next;
       setState(next);
       reloadCatalog();
+      return;
+    }
+
+    if (isApiMode && c.type === "packOrder") {
+      await packAdminOrder(c.id);
+      await refreshAdminData();
+      return;
+    }
+
+    if (isApiMode && c.type === "shipOrder") {
+      await shipAdminOrder(c.id, c.tracking);
+      await refreshAdminData();
+      return;
+    }
+
+    if (isApiMode && c.type === "deliverOrder") {
+      await deliverAdminOrder(c.id);
+      await refreshAdminData();
+      return;
+    }
+
+    if (isApiMode && c.type === "refundOrder") {
+      await refundAdminOrder(c.id);
+      await refreshAdminData();
+      return;
+    }
+
+    if (isApiMode && c.type === "reconcileOrder") {
+      await reconcileAdminOrder(c.id);
+      await refreshAdminData();
       return;
     }
 

@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "npm run dev",
+    "start:prod": "tsx server/index.ts",
     "dev": "concurrently -n web,api -c cyan,green \"npm run dev:web\" \"npm run dev:api\"",
     "dev:web": "vite --host 127.0.0.1 --port 4173",
     "dev:api": "tsx watch server/index.ts",

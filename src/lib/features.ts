@@ -25,6 +25,7 @@ const LIVE_IN_API_MODE: ReadonlySet<FeatureKey> = new Set<FeatureKey>([
   "adminCatalogue",
   "checkout",
   "payments",
+  "fulfillment",
 ]);
 
 /** Controls which features are visible when running against the real backend API. */

@@ -261,3 +261,45 @@ export function cancelApiOrder(orderId: string) {
     { method: "POST" },
   );
 }
+
+export function fetchAdminOrders() {
+  return apiFetch<{ items: Order[] }>("/api/admin/orders");
+}
+
+export function packAdminOrder(orderId: string) {
+  return apiFetch<{ order: Order }>(
+    `/api/admin/orders/${encodeURIComponent(orderId)}/pack`,
+    { method: "POST" },
+  );
+}
+
+export function shipAdminOrder(orderId: string, tracking: string) {
+  return apiFetch<{ order: Order }>(
+    `/api/admin/orders/${encodeURIComponent(orderId)}/ship`,
+    {
+      method: "POST",
+      body: JSON.stringify({ tracking }),
+    },
+  );
+}
+
+export function deliverAdminOrder(orderId: string) {
+  return apiFetch<{ order: Order }>(
+    `/api/admin/orders/${encodeURIComponent(orderId)}/deliver`,
+    { method: "POST" },
+  );
+}
+
+export function refundAdminOrder(orderId: string) {
+  return apiFetch<{ order: Order }>(
+    `/api/admin/orders/${encodeURIComponent(orderId)}/refund`,
+    { method: "POST" },
+  );
+}
+
+export function reconcileAdminOrder(orderId: string) {
+  return apiFetch<{ order: Order }>(
+    `/api/admin/orders/${encodeURIComponent(orderId)}/reconcile`,
+    { method: "POST" },
+  );
+}
