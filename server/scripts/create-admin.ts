@@ -1,8 +1,8 @@
 import "dotenv/config";
 import { eq, sql } from "drizzle-orm";
-import { createDb } from "../db/index.ts";
-import { users } from "../db/schema.ts";
-import { hashPassword } from "../modules/auth/password.ts";
+import { createDb } from "../db/index.js";
+import { users } from "../db/schema.js";
+import { hashPassword } from "../modules/auth/password.js";
 
 const args = process.argv.slice(2);
 const emailArg = args[0]?.trim().toLowerCase();

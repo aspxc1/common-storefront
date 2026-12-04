@@ -1,8 +1,8 @@
 import { Router } from "express";
-import type { Db } from "../../db/index.ts";
-import { readActor, readParamId } from "../../http.ts";
-import { requireAdmin } from "../../middleware/auth.ts";
-import type { PaymentProvider } from "../payments/provider.ts";
+import type { Db } from "../../db/index.js";
+import { readActor, readParamId } from "../../http.js";
+import { requireAdmin } from "../../middleware/auth.js";
+import type { PaymentProvider } from "../payments/provider.js";
 import {
   deliverOrder,
   getAdminOrder,
@@ -12,7 +12,7 @@ import {
   refundUnshippedOrder,
   shipOrder,
   shipOrderSchema,
-} from "./admin-orders.service.ts";
+} from "./admin-orders.service.js";
 
 /** Protected admin routes for order queue inspection, fulfillment transitions, refunds, and reconciliation. */
 export function createAdminOrdersRouter(

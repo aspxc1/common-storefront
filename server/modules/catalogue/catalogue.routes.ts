@@ -1,11 +1,11 @@
 import { Router } from "express";
-import type { Db } from "../../db/index.ts";
+import type { Db } from "../../db/index.js";
 import {
   getPublicProductBySlug,
   listCategories,
   listPublicProducts,
   productListQuerySchema,
-} from "./catalogue.service.ts";
+} from "./catalogue.service.js";
 
 /** Public read-only storefront catalogue endpoints. */
 export function createCatalogueRouter(db: Db) {

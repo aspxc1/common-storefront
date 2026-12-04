@@ -1,11 +1,11 @@
 import { desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import type { Db } from "../../db/index.ts";
-import {auditLog, orderItems, orders, paymentSessions, variants} from "../../db/schema.ts";
-import { AppError } from "../../errors.ts";
-import type { SessionUser } from "../auth/session.ts";
-import { serializeOrder, type OrderDto } from "../orders/orders.service.ts";
-import type { PaymentProvider } from "../payments/provider.ts";
+import type { Db } from "../../db/index.js";
+import {auditLog, orderItems, orders, paymentSessions, variants} from "../../db/schema.js";
+import { AppError } from "../../errors.js";
+import type { SessionUser } from "../auth/session.js";
+import { serializeOrder, type OrderDto } from "../orders/orders.service.js";
+import type { PaymentProvider } from "../payments/provider.js";
 
 export const shipOrderSchema = z.object({
   tracking: z

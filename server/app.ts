@@ -2,20 +2,20 @@ import fs from "node:fs";
 import path from "node:path";
 import { sql } from "drizzle-orm";
 import express from "express";
-import type { Db } from "./db/index.ts";
-import { AppError, errorHandler } from "./errors.ts";
-import { attachSession, originCheck } from "./middleware/auth.ts";
-import { createAuthRouter } from "./modules/auth/auth.routes.ts";
-import { createCatalogueRouter } from "./modules/catalogue/catalogue.routes.ts";
-import { createAdminCatalogueRouter } from "./modules/admin/admin-catalogue.routes.ts";
-import { createAdminOrdersRouter } from "./modules/admin/admin-orders.routes.ts";
-import { createOrdersRouter } from "./modules/orders/orders.routes.ts";
+import type { Db } from "./db/index.js";
+import { AppError, errorHandler } from "./errors.js";
+import { attachSession, originCheck } from "./middleware/auth.js";
+import { createAuthRouter } from "./modules/auth/auth.routes.js";
+import { createCatalogueRouter } from "./modules/catalogue/catalogue.routes.js";
+import { createAdminCatalogueRouter } from "./modules/admin/admin-catalogue.routes.js";
+import { createAdminOrdersRouter } from "./modules/admin/admin-orders.routes.js";
+import { createOrdersRouter } from "./modules/orders/orders.routes.js";
 import {
   createFakePayRouter,
   createPaymentsRouter,
   createPaymentWebhookRouter,
-} from "./modules/payments/payments.routes.ts";
-import { FakeProvider, type PaymentProvider } from "./modules/payments/provider.ts";
+} from "./modules/payments/payments.routes.js";
+import { FakeProvider, type PaymentProvider } from "./modules/payments/provider.js";
 
 export interface CreateAppOptions {
   appUrl?: string;

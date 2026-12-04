@@ -1,11 +1,11 @@
 import { sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
-import type { Db } from "../../db/index.ts";
-import { users } from "../../db/schema.ts";
-import { AppError } from "../../errors.ts";
-import { requireAdmin } from "../../middleware/auth.ts";
-import { hashPassword, verifyPassword } from "./password.ts";
+import type { Db } from "../../db/index.js";
+import { users } from "../../db/schema.js";
+import { AppError } from "../../errors.js";
+import { requireAdmin } from "../../middleware/auth.js";
+import { hashPassword, verifyPassword } from "./password.js";
 import {
   clearSessionCookie,
   createSession,
@@ -13,7 +13,7 @@ import {
   readSessionCookie,
   setSessionCookie,
   type SessionUser,
-} from "./session.ts";
+} from "./session.js";
 
 const registerSchema = z.object({
   name: z.string().trim().min(1, "Enter your name.").max(100),

@@ -1,6 +1,6 @@
-import { createApp } from "../server/app.ts";
-import { createDb } from "../server/db/index.ts";
-import { loadEnv } from "../server/env.ts";
+import { createApp } from "../server/app.js";
+import { createDb } from "../server/db/index.js";
+import { loadEnv } from "../server/env.js";
 
 const env = loadEnv();
 const appUrl =

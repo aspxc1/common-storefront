@@ -2,22 +2,22 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import express, { Router } from "express";
 import { z } from "zod";
-import type { Db } from "../../db/index.ts";
-import { paymentSessions } from "../../db/schema.ts";
-import { AppError } from "../../errors.ts";
-import { readActor, readParamId } from "../../http.ts";
-import { requireUser } from "../../middleware/auth.ts";
-import { releaseExpiredReservations } from "../orders/orders.service.ts";
+import type { Db } from "../../db/index.js";
+import { paymentSessions } from "../../db/schema.js";
+import { AppError } from "../../errors.js";
+import { readActor, readParamId } from "../../http.js";
+import { requireUser } from "../../middleware/auth.js";
+import { releaseExpiredReservations } from "../orders/orders.service.js";
 import {
   cancelUnpaidOrder,
   handlePaymentWebhook,
   startPaymentSession,
-} from "./payments.service.ts";
+} from "./payments.service.js";
 import {
   FakeProvider,
   renderFakePayPage,
   type PaymentProvider,
-} from "./provider.ts";
+} from "./provider.js";
 
 const simulateOutcomeSchema = z.object({
   outcome: z.enum(["succeeded", "failed", "delayed", "late_capture"]),

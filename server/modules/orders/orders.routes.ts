@@ -1,7 +1,7 @@
 import { Router } from "express";
-import type { Db } from "../../db/index.ts";
-import { readActor, readParamId } from "../../http.ts";
-import { requireUser } from "../../middleware/auth.ts";
+import type { Db } from "../../db/index.js";
+import { readActor, readParamId } from "../../http.js";
+import { requireUser } from "../../middleware/auth.js";
 import {
   createOrder,
   createOrderSchema,
@@ -9,7 +9,7 @@ import {
   listUserOrders,
   quoteCheckout,
   quoteCheckoutSchema,
-} from "./orders.service.ts";
+} from "./orders.service.js";
 
 /** Authenticated checkout quote and order routes. */
 export function createOrdersRouter(db: Db): Router {

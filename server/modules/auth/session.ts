@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt } from "drizzle-orm";
 import type { Response } from "express";
-import type { Db } from "../../db/index.ts";
-import { sessions, users } from "../../db/schema.ts";
+import type { Db } from "../../db/index.js";
+import { sessions, users } from "../../db/schema.js";
 
 export const SESSION_COOKIE_NAME = "common_session";
 export const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000;

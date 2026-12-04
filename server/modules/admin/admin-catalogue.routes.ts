@@ -1,7 +1,7 @@
 import { Router } from "express";
-import type { Db } from "../../db/index.ts";
-import { readActor, readParamId } from "../../http.ts";
-import { requireAdmin } from "../../middleware/auth.ts";
+import type { Db } from "../../db/index.js";
+import { readActor, readParamId } from "../../http.js";
+import { requireAdmin } from "../../middleware/auth.js";
 import {
   adjustStockSchema,
   adjustVariantStock,
@@ -12,7 +12,7 @@ import {
   saveProduct,
   saveProductSchema,
   upsertCategory,
-} from "./admin-catalogue.service.ts";
+} from "./admin-catalogue.service.js";
 
 /** Protected admin routes for managing categories, products, variant stock, and audit entries. */
 export function createAdminCatalogueRouter(db: Db): Router {

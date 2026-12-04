@@ -1,6 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { AppError } from "../../errors.ts";
+import { AppError } from "../../errors.js";
 
 export type PaymentWebhookEventType = "payment_succeeded" | "payment_failed";
 

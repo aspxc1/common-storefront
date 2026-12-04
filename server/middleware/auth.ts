@@ -1,13 +1,13 @@
 import type { NextFunction, Request, Response } from "express";
-import type { Db } from "../db/index.ts";
-import { AppError } from "../errors.ts";
+import type { Db } from "../db/index.js";
+import { AppError } from "../errors.js";
 import {
   clearSessionCookie,
   findSessionUser,
   readSessionCookie,
   setSessionCookie,
   type SessionUser,
-} from "../modules/auth/session.ts";
+} from "../modules/auth/session.js";
 
 declare global {
   namespace Express {

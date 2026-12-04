@@ -1,11 +1,11 @@
-import type { Db } from "../../db/index.ts";
-import type { SessionUser } from "../auth/session.ts";
-import type { OrderDto } from "../orders/orders.service.ts";
-import type { PaymentProvider } from "./provider.ts";
-import { serializeOrder } from "../orders/orders.service.ts";
+import type { Db } from "../../db/index.js";
+import type { SessionUser } from "../auth/session.js";
+import type { OrderDto } from "../orders/orders.service.js";
+import type { PaymentProvider } from "./provider.js";
+import { serializeOrder } from "../orders/orders.service.js";
 import { and, eq, gt, inArray} from "drizzle-orm";
-import { orderItems, orders, paymentEvents, paymentSessions, stockReservations, variants} from "../../db/schema.ts";
-import { AppError } from "../../errors.ts";
+import { orderItems, orders, paymentEvents, paymentSessions, stockReservations, variants} from "../../db/schema.js";
+import { AppError } from "../../errors.js";
 
 export interface PaymentSessionDto {
   id: string;

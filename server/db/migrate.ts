@@ -1,7 +1,7 @@
 import "dotenv/config";
 import path from "node:path";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { createDb } from "./index.ts";
+import { createDb } from "./index.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {

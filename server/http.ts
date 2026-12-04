@@ -1,6 +1,6 @@
 import type { Request } from "express";
-import { AppError } from "./errors.ts";
-import type { SessionUser } from "./modules/auth/session.ts";
+import { AppError } from "./errors.js";
+import type { SessionUser } from "./modules/auth/session.js";
 
 /** Return the authenticated session user from `req.user` or throw 401 UNAUTHENTICATED. */
 export function readActor(req: Request): SessionUser {

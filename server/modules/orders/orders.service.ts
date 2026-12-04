@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { and, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
 import { z } from "zod";
-import type { Db } from "../../db/index.ts";
+import type { Db } from "../../db/index.js";
 import {
   orderItems,
   orders,
@@ -10,9 +10,9 @@ import {
   variants,
   type OrderAddress,
   type OrderTimelineEntry,
-} from "../../db/schema.ts";
-import { AppError } from "../../errors.ts";
-import type { SessionUser } from "../auth/session.ts";
+} from "../../db/schema.js";
+import { AppError } from "../../errors.js";
+import type { SessionUser } from "../auth/session.js";
 
 export const FREE_SHIPPING_THRESHOLD_CENTS = 10000;
 export const STANDARD_SHIPPING_CENTS = 500;

@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
-import type { Db } from "../../db/index.ts";
-import { auditLog, categories, products, variants } from "../../db/schema.ts";
-import { AppError } from "../../errors.ts";
-import type { SessionUser } from "../auth/session.ts";
+import type { Db } from "../../db/index.js";
+import { auditLog, categories, products, variants } from "../../db/schema.js";
+import { AppError } from "../../errors.js";
+import type { SessionUser } from "../auth/session.js";
 
 export const ALLOWED_IMAGE_KEYS = new Set([
   "headphones",

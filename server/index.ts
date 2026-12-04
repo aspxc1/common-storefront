@@ -1,7 +1,7 @@
-import { createApp } from "./app.ts";
-import { createDb } from "./db/index.ts";
-import { loadEnv } from "./env.ts";
-import { releaseExpiredReservations } from "./modules/orders/orders.service.ts";
+import { createApp } from "./app.js";
+import { createDb } from "./db/index.js";
+import { loadEnv } from "./env.js";
+import { releaseExpiredReservations } from "./modules/orders/orders.service.js";
 
 const RESERVATION_SWEEP_INTERVAL_MS = 60_000;
 

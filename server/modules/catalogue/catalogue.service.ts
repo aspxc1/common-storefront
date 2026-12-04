@@ -1,9 +1,9 @@
 import { and, asc, desc, eq, inArray, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import type { Db } from "../../db/index.ts";
-import { categories, products, variants } from "../../db/schema.ts";
-import { AppError } from "../../errors.ts";
-import { getActiveReservedMap } from "../orders/orders.service.ts";
+import type { Db } from "../../db/index.js";
+import { categories, products, variants } from "../../db/schema.js";
+import { AppError } from "../../errors.js";
+import { getActiveReservedMap } from "../orders/orders.service.js";
 
 export interface PublicVariantDto {
   id: string;

@@ -1,7 +1,7 @@
 import "dotenv/config";
-import { departments, initialProducts } from "../../src/data/catalog.ts";
-import { createDb } from "./index.ts";
-import { categories, products, variants } from "./schema.ts";
+import { departments, initialProducts } from "../../src/data/catalog.js";
+import { createDb } from "./index.js";
+import { categories, products, variants } from "./schema.js";
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {
