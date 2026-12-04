@@ -126,14 +126,19 @@ export function createFakePayRouter(db: Db, provider: FakeProvider): Router {
     const signature = provider.signWebhook(rawBody);
 
     if (outcome === "delayed") {
-      const timer = setTimeout(() => {
-        void handlePaymentWebhook(db, provider, rawBody, signature).catch(
-          (err) => {
-            console.error("Delayed fake webhook failed:", err);
-          },
-        );
-      }, 3000);
-      timer.unref();
+      if (process.env.VERCEL === "1") {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await handlePaymentWebhook(db, provider, rawBody, signature);
+      } else {
+        const timer = setTimeout(() => {
+          void handlePaymentWebhook(db, provider, rawBody, signature).catch(
+            (err) => {
+              console.error("Delayed fake webhook failed:", err);
+            },
+          );
+        }, 3000);
+        timer.unref();
+      }
       res.status(200).json({
         ok: true,
         redirectUrl: `/#/confirmation/${session.orderId}`,
