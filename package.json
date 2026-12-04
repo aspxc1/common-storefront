@@ -2,7 +2,7 @@
   "name": "common-storefront",
   "version": "0.1.0",
   "private": true,
-  "description": "Common ecommerce frontend with typed demo adapters",
+  "description": "Fullstack single-retailer e-commerce platform (React 19, TypeScript, Express 5, Drizzle ORM, PostgreSQL)",
   "type": "module",
   "engines": {
     "node": ">=24"
