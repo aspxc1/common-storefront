@@ -52,7 +52,7 @@ describe.skipIf(!testDbUrl)("auth and sessions API", () => {
 
     const registerRes = await agent.post("/api/auth/register").send({
       name: "Avery Morgan",
-      email: "Avery@Example.Test",
+      username: "Avery.Morgan",
       password: "password123",
       role: "admin",
     });
@@ -64,7 +64,7 @@ describe.skipIf(!testDbUrl)("auth and sessions API", () => {
       : (rawSetCookie ?? "");
     expect(setCookieHeader).toContain("HttpOnly");
     expect(setCookieHeader).toContain("SameSite=Lax");
-    expect(registerRes.body.user.email).toBe("avery@example.test");
+    expect(registerRes.body.user.username).toBe("avery.morgan");
     expect(registerRes.body.user.role).toBe("customer");
 
     const meRes = await agent.get("/api/me");
@@ -80,56 +80,74 @@ describe.skipIf(!testDbUrl)("auth and sessions API", () => {
     expect(afterLogoutRes.body.user).toBeNull();
   });
 
-  test("duplicate registration ignores email case and returns 409 CONFLICT", async () => {
+  test("duplicate registration ignores username case and returns 409 CONFLICT", async () => {
     const firstRes = await request(app).post("/api/auth/register").send({
       name: "Alex",
-      email: "Alex@Example.Test",
+      username: "Alex_1",
       password: "password123",
     });
     expect(firstRes.status).toBe(201);
 
     const secondRes = await request(app).post("/api/auth/register").send({
       name: "Alex Two",
-      email: "alex@example.test",
+      username: "alex_1",
       password: "password456",
     });
     expect(secondRes.status).toBe(409);
     expect(secondRes.body.error.code).toBe("CONFLICT");
   });
 
-  test("login returns generic 401 on wrong email or password and 200 when valid", async () => {
+  test("register rejects invalid username length or characters with 400 VALIDATION", async () => {
+    const tooShort = await request(app).post("/api/auth/register").send({
+      name: "Short",
+      username: "ab",
+      password: "password123",
+    });
+    expect(tooShort.status).toBe(400);
+    expect(tooShort.body.error.code).toBe("VALIDATION");
+
+    const badChars = await request(app).post("/api/auth/register").send({
+      name: "Spaces",
+      username: "bad user!",
+      password: "password123",
+    });
+    expect(badChars.status).toBe(400);
+    expect(badChars.body.error.code).toBe("VALIDATION");
+  });
+
+  test("login returns generic 401 on wrong username or password and 200 when valid", async () => {
     await request(app).post("/api/auth/register").send({
       name: "Sam",
-      email: "sam@example.test",
+      username: "sam",
       password: "correct-password",
     });
 
-    const wrongEmailRes = await request(app).post("/api/auth/login").send({
-      email: "nobody@example.test",
+    const wrongUsernameRes = await request(app).post("/api/auth/login").send({
+      username: "nobody",
       password: "correct-password",
     });
-    expect(wrongEmailRes.status).toBe(401);
+    expect(wrongUsernameRes.status).toBe(401);
 
     const wrongPassRes = await request(app).post("/api/auth/login").send({
-      email: "sam@example.test",
+      username: "sam",
       password: "wrong-password",
     });
     expect(wrongPassRes.status).toBe(401);
 
-    expect(wrongEmailRes.body.error.code).toBe("UNAUTHENTICATED");
-    expect(wrongEmailRes.body.error.message).toBe(
+    expect(wrongUsernameRes.body.error.code).toBe("UNAUTHENTICATED");
+    expect(wrongUsernameRes.body.error.message).toBe(
       wrongPassRes.body.error.message,
     );
 
     const agent = request.agent(app);
     const okRes = await agent.post("/api/auth/login").send({
-      email: "SAM@example.test",
+      username: "SAM",
       password: "correct-password",
     });
     expect(okRes.status).toBe(200);
 
     const meRes = await agent.get("/api/me");
-    expect(meRes.body.user.email).toBe("sam@example.test");
+    expect(meRes.body.user.username).toBe("sam");
   });
 
   test("GET /api/admin/ping denies anonymous (401), denies customer (403), and allows admin (200)", async () => {
@@ -139,7 +157,7 @@ describe.skipIf(!testDbUrl)("auth and sessions API", () => {
     const customerAgent = request.agent(app);
     await customerAgent.post("/api/auth/register").send({
       name: "Customer",
-      email: "customer@example.test",
+      username: "customer",
       password: "password123",
     });
     const customerRes = await customerAgent.get("/api/admin/ping");
@@ -148,14 +166,14 @@ describe.skipIf(!testDbUrl)("auth and sessions API", () => {
     const adminHash = await hashPassword("admin-secret-123");
     await db.insert(users).values({
       name: "Store Admin",
-      email: "admin@example.test",
+      username: "admin",
       passwordHash: adminHash,
       role: "admin",
     });
 
     const adminAgent = request.agent(app);
     const adminLogin = await adminAgent.post("/api/auth/login").send({
-      email: "admin@example.test",
+      username: "admin",
       password: "admin-secret-123",
     });
     expect(adminLogin.status).toBe(200);

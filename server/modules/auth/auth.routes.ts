@@ -16,8 +16,16 @@ import {
 } from "./session.js";
 
 const registerSchema = z.object({
-  name: z.string().trim().min(1, "Enter your name.").max(100),
-  email: z.string().trim().email("Enter a valid email address.").max(255),
+  name: z.string().trim().min(1, "Enter your name.").max(100).optional(),
+  username: z
+    .string()
+    .trim()
+    .min(3, "Username must be at least 3 characters.")
+    .max(32, "Username must be at most 32 characters.")
+    .regex(
+      /^[a-zA-Z0-9._-]+$/,
+      "Username can only contain letters, numbers, dots, underscores, and hyphens.",
+    ),
   password: z
     .string()
     .min(8, "Password must be at least 8 characters.")
@@ -25,7 +33,7 @@ const registerSchema = z.object({
 });
 
 const loginSchema = z.object({
-  email: z.string().trim().email("Enter a valid email address.").max(255),
+  username: z.string().trim().min(1, "Enter your username.").max(255),
   password: z.string().min(1, "Enter your password.").max(128),
 });
 
@@ -50,19 +58,20 @@ export function createAuthRouter(db: Db): Router {
 
   router.post("/auth/register", async (req, res) => {
     const input = registerSchema.parse(req.body);
-    const normalizedEmail = input.email.toLowerCase();
+    const normalizedUsername = input.username.toLowerCase();
+    const displayName = input.name ?? normalizedUsername;
 
     const existing = await db
       .select({ id: users.id })
       .from(users)
-      .where(sql`lower(${users.email}) = ${normalizedEmail}`)
+      .where(sql`lower(${users.username}) = ${normalizedUsername}`)
       .limit(1);
 
     if (existing.length > 0) {
       throw new AppError(
         409,
         "CONFLICT",
-        "An account with this email already exists.",
+        "That username is already taken.",
       );
     }
 
@@ -73,15 +82,15 @@ export function createAuthRouter(db: Db): Router {
       const rows = await db
         .insert(users)
         .values({
-          name: input.name,
-          email: normalizedEmail,
+          name: displayName,
+          username: normalizedUsername,
           passwordHash,
           role: "customer",
         })
         .returning({
           id: users.id,
           name: users.name,
-          email: users.email,
+          username: users.username,
         });
 
       const row = rows[0];
@@ -89,7 +98,7 @@ export function createAuthRouter(db: Db): Router {
         insertedUser = {
           id: row.id,
           name: row.name,
-          email: row.email,
+          username: row.username,
           role: "customer",
         };
       }
@@ -98,7 +107,7 @@ export function createAuthRouter(db: Db): Router {
         throw new AppError(
           409,
           "CONFLICT",
-          "An account with this email already exists.",
+          "That username is already taken.",
         );
       }
       throw err;
@@ -115,23 +124,23 @@ export function createAuthRouter(db: Db): Router {
 
   router.post("/auth/login", async (req, res) => {
     const input = loginSchema.parse(req.body);
-    const normalizedEmail = input.email.toLowerCase();
+    const normalizedUsername = input.username.toLowerCase();
 
     const rows = await db
       .select({
         id: users.id,
         name: users.name,
-        email: users.email,
+        username: users.username,
         passwordHash: users.passwordHash,
         role: users.role,
       })
       .from(users)
-      .where(sql`lower(${users.email}) = ${normalizedEmail}`)
+      .where(sql`lower(${users.username}) = ${normalizedUsername}`)
       .limit(1);
 
     const found = rows[0];
     if (!found) {
-      throw new AppError(401, "UNAUTHENTICATED", "Invalid email or password.");
+      throw new AppError(401, "UNAUTHENTICATED", "Invalid username or password.");
     }
 
     const passwordMatches = await verifyPassword(
@@ -139,7 +148,7 @@ export function createAuthRouter(db: Db): Router {
       found.passwordHash,
     );
     if (!passwordMatches) {
-      throw new AppError(401, "UNAUTHENTICATED", "Invalid email or password.");
+      throw new AppError(401, "UNAUTHENTICATED", "Invalid username or password.");
     }
 
     const role: "customer" | "admin" =
@@ -147,7 +156,7 @@ export function createAuthRouter(db: Db): Router {
     const user: SessionUser = {
       id: found.id,
       name: found.name,
-      email: found.email,
+      username: found.username,
       role,
     };
 

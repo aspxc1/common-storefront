@@ -43,6 +43,13 @@
       "when": 1796292198815,
       "tag": "0005_abnormal_ultragirl",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796561244632,
+      "tag": "0006_rename_users_email_to_username",
+      "breakpoints": true
     }
   ]
 }

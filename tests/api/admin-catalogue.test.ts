@@ -58,13 +58,13 @@ describe.skipIf(!testDbUrl)("admin catalogue, stock, and audit API", () => {
     await db.insert(users).values([
       {
         name: "Store Admin",
-        email: "admin@example.test",
+        username: "admin",
         passwordHash: adminHash,
         role: "admin",
       },
       {
         name: "Regular Shopper",
-        email: "customer@example.test",
+        username: "customer",
         passwordHash: customerHash,
         role: "customer",
       },
@@ -72,14 +72,14 @@ describe.skipIf(!testDbUrl)("admin catalogue, stock, and audit API", () => {
 
     adminAgent = request.agent(app);
     const adminLogin = await adminAgent.post("/api/auth/login").send({
-      email: "admin@example.test",
+      username: "admin",
       password: "admin-secret-123",
     });
     expect(adminLogin.status).toBe(200);
 
     customerAgent = request.agent(app);
     const customerLogin = await customerAgent.post("/api/auth/login").send({
-      email: "customer@example.test",
+      username: "customer",
       password: "customer-secret-123",
     });
     expect(customerLogin.status).toBe(200);

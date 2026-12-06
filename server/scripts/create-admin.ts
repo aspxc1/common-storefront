@@ -5,13 +5,13 @@ import { users } from "../db/schema.js";
 import { hashPassword } from "../modules/auth/password.js";
 
 const args = process.argv.slice(2);
-const emailArg = args[0]?.trim().toLowerCase();
+const usernameArg = args[0]?.trim().toLowerCase();
 const passwordArg = args[1];
 const nameArg = args[2]?.trim() || "Store Admin";
 
-if (!emailArg || !emailArg.includes("@") || !passwordArg || passwordArg.length < 8) {
+if (!usernameArg || usernameArg.length < 3 || !passwordArg || passwordArg.length < 8) {
   console.error(
-    'Usage: npm.cmd run admin:create -- <email> <password(min 8 chars)> ["Full Name"]',
+    'Usage: npm.cmd run admin:create -- <username(min 3 chars)> <password(min 8 chars)> ["Full Name"]',
   );
   process.exit(1);
 }
@@ -28,7 +28,7 @@ try {
   const existing = await db
     .select({ id: users.id })
     .from(users)
-    .where(sql`lower(${users.email}) = ${emailArg}`)
+    .where(sql`lower(${users.username}) = ${usernameArg}`)
     .limit(1);
 
   if (existing.length > 0 && existing[0]) {
@@ -40,15 +40,15 @@ try {
         role: "admin",
       })
       .where(eq(users.id, existing[0].id));
-    console.log(`Updated existing user ${emailArg} to admin.`);
+    console.log(`Updated existing user ${usernameArg} to admin.`);
   } else {
     await db.insert(users).values({
       name: nameArg,
-      email: emailArg,
+      username: usernameArg,
       passwordHash,
       role: "admin",
     });
-    console.log(`Created admin user ${emailArg}.`);
+    console.log(`Created admin user ${usernameArg}.`);
   }
 } finally {
   await pool.end();

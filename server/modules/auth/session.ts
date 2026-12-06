@@ -11,7 +11,7 @@ export const SESSION_REFRESH_WINDOW_MS = 15 * 24 * 60 * 60 * 1000;
 export interface SessionUser {
   id: string;
   name: string;
-  email: string;
+  username: string;
   role: "customer" | "admin";
 }
 
@@ -116,7 +116,7 @@ export async function findSessionUser(
       expiresAt: sessions.expiresAt,
       userId: users.id,
       name: users.name,
-      email: users.email,
+      username: users.username,
       role: users.role,
     })
     .from(sessions)
@@ -148,7 +148,7 @@ export async function findSessionUser(
     user: {
       id: row.userId,
       name: row.name,
-      email: row.email,
+      username: row.username,
       role,
     },
     sessionId: row.sessionId,

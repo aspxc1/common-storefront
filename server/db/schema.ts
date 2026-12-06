@@ -82,13 +82,13 @@ export const users = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     name: text("name").notNull(),
-    email: text("email").notNull(),
+    username: text("username").notNull(),
     passwordHash: text("password_hash").notNull(),
     role: text("role").notNull().default("customer"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (t) => [
-    uniqueIndex("users_email_lower_idx").on(sql`lower(${t.email})`),
+    uniqueIndex("users_username_lower_idx").on(sql`lower(${t.username})`),
     check("users_role_valid", sql`${t.role} IN ('customer', 'admin')`),
   ],
 );

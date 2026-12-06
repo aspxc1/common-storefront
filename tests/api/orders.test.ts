@@ -140,13 +140,13 @@ describe.skipIf(!testDbUrl)("checkout, atomic holds, and orders API", () => {
     await db.insert(users).values([
       {
         name: "Alice Doe",
-        email: "alice@example.test",
+        username: "alice",
         passwordHash: aliceHash,
         role: "customer",
       },
       {
         name: "Bob Smith",
-        email: "bob@example.test",
+        username: "bob",
         passwordHash: bobHash,
         role: "customer",
       },
@@ -154,14 +154,14 @@ describe.skipIf(!testDbUrl)("checkout, atomic holds, and orders API", () => {
 
     aliceAgent = request.agent(app);
     const aliceLogin = await aliceAgent.post("/api/auth/login").send({
-      email: "alice@example.test",
+      username: "alice",
       password: "alice-secret-123",
     });
     expect(aliceLogin.status).toBe(200);
 
     bobAgent = request.agent(app);
     const bobLogin = await bobAgent.post("/api/auth/login").send({
-      email: "bob@example.test",
+      username: "bob",
       password: "bob-secret-123",
     });
     expect(bobLogin.status).toBe(200);
@@ -263,7 +263,7 @@ describe.skipIf(!testDbUrl)("checkout, atomic holds, and orders API", () => {
     expect(createMugRes.body.order).toMatchObject({
       status: "pending",
       payment: "unpaid",
-      email: "alice@example.test",
+      email: "alice",
       subtotal: 8000,
       shipping: 500,
       total: 8500,

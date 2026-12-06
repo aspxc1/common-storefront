@@ -459,7 +459,7 @@ export async function createOrder(
 
   assertNoDuplicateVariants(input.items);
 
-  const contactEmail = (input.email ?? actor.email).toLowerCase();
+  const contactEmail = (input.email ?? actor.username).toLowerCase();
   const requestHash = computeRequestHash(input, contactEmail);
 
   const variantIds: string[] = [];
