@@ -58,8 +58,8 @@ jobs:
       - run: npm run db:seed
       - run: npm run test:api
   deploy:
-      needs: [frontend, backend]
-      if: github.event_name == 'push' && github.ref == 'refs/heads/main' 
+    needs: [frontend, backend]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' 
     runs-on: ubuntu-latest
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
