@@ -127,7 +127,7 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
               onSubmit={async (data) => {
                 if (isApiMode) {
                   const user = await login({
-                    email: value(data, "email"),
+                    username: value(data, "username"),
                     password: value(data, "password"),
                   });
                   const destination =
@@ -145,19 +145,27 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
                 await signIn(undefined, value(data, "email"));
               }}
             >
-              <Field label="Email address" name="email" type="email" />
+              {isApiMode ? (
+                <Field label="Username" name="username">
+                  <input type="text" autoComplete="username" maxLength={255} />
+                </Field>
+              ) : (
+                <Field label="Email address" name="email" type="email" />
+              )}
               <Field
                 label={isApiMode ? "Password" : "Demo password"}
                 name="password"
                 type="password"
                 pattern={isApiMode ? undefined : ".{8,}"}
               />
-              <Link
-                className="text-link auth-recover"
-                to={`/auth/recover${suffix}`}
-              >
-                Forgot your password?
-              </Link>
+              {!isApiMode && (
+                <Link
+                  className="text-link auth-recover"
+                  to={`/auth/recover${suffix}`}
+                >
+                  Forgot your password?
+                </Link>
+              )}
             </ActionForm>
             {!isApiMode && (
               <>
@@ -191,7 +199,7 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
                 if (isApiMode) {
                   const user = await register({
                     name: value(data, "name"),
-                    email: value(data, "email"),
+                    username: value(data, "username"),
                     password: value(data, "password"),
                   });
                   navigate(next, { replace: true });
@@ -206,7 +214,17 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
               }}
             >
               <Field label="Full name" name="name" />
-              <Field label="Email address" name="email" type="email" />
+              {isApiMode ? (
+                <Field
+                  label="Username"
+                  name="username"
+                  hint="3–32 characters: letters, numbers, dots, underscores, or hyphens."
+                >
+                  <input type="text" autoComplete="username" maxLength={32} />
+                </Field>
+              ) : (
+                <Field label="Email address" name="email" type="email" />
+              )}
               <PasswordFields />
               {!isApiMode && (
                 <label className="account-check">

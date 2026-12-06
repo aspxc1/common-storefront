@@ -52,6 +52,21 @@ test("changing demo identity resets email verification", () => {
   expect(s.user.verified).toBe(false);
 });
 
+test("signOut resets role to guest and clears bag", () => {
+  let s = createInitialState();
+  const p = s.products[0];
+  s = applyCommand(s, {
+    type: "bagAdd",
+    productId: p.id,
+    variantId: p.variants[0].id,
+    qty: 1,
+  });
+  expect(s.bag.length).toBe(1);
+  s = applyCommand(s, { type: "signOut" });
+  expect(s.role).toBe("guest");
+  expect(s.bag).toEqual([]);
+});
+
 test("promotion codes are unique and use whole percentages", () => {
   const s = createInitialState();
   expect(() =>

@@ -95,15 +95,19 @@ export function AdminPages() {
               <>
                 {state.role === "customer" && (
                   <Notice tone="warning" title="Signed in as customer">
-                    You are currently signed in as {state.user.email}. Sign in
-                    with an administrator account to enter store management.
+                    You are currently signed in as{" "}
+                    {state.user.username
+                      ? `@${state.user.username}`
+                      : state.user.name}
+                    . Sign in with an administrator account to enter store
+                    management.
                   </Notice>
                 )}
                 <ActionForm
                   submitLabel="Sign in to store management"
                   onSubmit={async (data) => {
                     const user = await login({
-                      email: text(data, "email"),
+                      username: text(data, "username"),
                       password: String(data.get("password") || ""),
                     });
                     if (user.role !== "admin") {
@@ -114,7 +118,7 @@ export function AdminPages() {
                     notify(`Signed in as ${user.name}.`);
                   }}
                 >
-                  <Field label="Staff email" name="email" type="email" />
+                  <Field label="Staff username" name="username" type="text" />
                   <Field label="Password" name="password" type="password" />
                 </ActionForm>
               </>
@@ -207,7 +211,13 @@ export function AdminPages() {
       </aside>
       <section className="admin-main" aria-label="Store management workspace">
         <div className="admin-demo-line">
-          <span>{isApiMode ? state.user.email : "Demo store team"}</span>
+          <span>
+            {isApiMode
+              ? state.user.username
+                ? `@${state.user.username}`
+                : state.user.name
+              : "Demo store team"}
+          </span>
           <span>
             {isApiMode
               ? "Authenticated staff session"

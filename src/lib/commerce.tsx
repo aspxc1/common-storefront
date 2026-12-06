@@ -54,10 +54,10 @@ interface Context {
   catalogError: string;
   reloadCatalog: () => void;
   authReady: boolean;
-  login: (input: { email: string; password: string }) => Promise<AuthUser>;
+  login: (input: { username: string; password: string }) => Promise<AuthUser>;
   register: (input: {
     name: string;
-    email: string;
+    username: string;
     password: string;
   }) => Promise<AuthUser>;
   placeOrder: (input: {
@@ -78,7 +78,7 @@ function emptyApiState(): CommerceState {
     bag: [],
     saved: [],
     role: "guest",
-    user: { name: "Guest", email: "", verified: false },
+    user: { name: "Guest", username: "", email: "", verified: false },
     addresses: [],
     orders: [],
     returns: [],
@@ -177,8 +177,13 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
           ...current.current,
           role: authUser ? authUser.role : "guest",
           user: authUser
-            ? { name: authUser.name, email: authUser.email, verified: false }
-            : { name: "Guest", email: "", verified: false },
+            ? {
+                name: authUser.name,
+                username: authUser.username,
+                email: "",
+                verified: false,
+              }
+            : { name: "Guest", username: "", email: "", verified: false },
         };
         current.current = next;
         setState(next);
@@ -289,26 +294,31 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
     const next: CommerceState = {
       ...current.current,
       role: authUser.role,
-      user: { name: authUser.name, email: authUser.email, verified: false },
+      user: {
+        name: authUser.name,
+        username: authUser.username,
+        email: "",
+        verified: false,
+      },
     };
     current.current = next;
     setState(next);
   };
 
   const login = async (input: {
-    email: string;
+    username: string;
     password: string;
   }): Promise<AuthUser> => {
     if (!isApiMode) {
       await run({
         type: "signIn",
         role: "customer",
-        email: input.email,
+        email: input.username,
       });
       return {
         id: "demo-user",
         name: current.current.user.name,
-        email: input.email,
+        username: input.username,
         role: "customer",
       };
     }
@@ -319,7 +329,7 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
 
   const register = async (input: {
     name: string;
-    email: string;
+    username: string;
     password: string;
   }): Promise<AuthUser> => {
     if (!isApiMode) {
@@ -327,12 +337,12 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
         type: "signIn",
         role: "customer",
         name: input.name,
-        email: input.email,
+        email: input.username,
       });
       return {
         id: "demo-user",
         name: input.name,
-        email: input.email,
+        username: input.username,
         role: "customer",
       };
     }
@@ -365,12 +375,21 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
       const next: CommerceState = {
         ...current.current,
         role: "guest",
-        user: { name: "Guest", email: "", verified: false },
+        user: { name: "Guest", username: "", email: "", verified: false },
+        bag: [],
         audit: [],
         orders: [],
       };
       current.current = next;
       setState(next);
+      try {
+        localStorage.setItem(
+          "common-ui-v2",
+          JSON.stringify({ bag: [], saved: next.saved }),
+        );
+      } catch {
+        /* browsing works without storage */
+      }
       return;
     }
 

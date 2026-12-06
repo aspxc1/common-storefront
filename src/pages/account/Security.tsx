@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCommerce } from "../../lib/commerce";
+import { isApiMode } from "../../lib/features";
 import { ActionForm, ConfirmButton, Icon, Notice } from "../../components/ui";
 import {
   AsyncAction,
@@ -87,19 +88,23 @@ export function Security() {
         {closure && (
           <div className="account-closure-confirm">
             <Notice tone="warning" title="This clears your demo account">
-              This action cannot be undone in this session. Type your current
-              email to confirm access before closing.
+              This action cannot be undone in this session. Type your current{" "}
+              {isApiMode ? "username" : "email"} to confirm access before
+              closing.
             </Notice>
             <label className="field">
-              <span>Confirm account email</span>
+              <span>
+                {isApiMode ? "Confirm username" : "Confirm account email"}
+              </span>
               <input
-                type="email"
+                type={isApiMode ? "text" : "email"}
                 value={proof}
                 onChange={(e) => setProof(e.target.value)}
                 autoComplete="off"
               />
             </label>
-            {proof.trim().toLowerCase() === state.user.email.toLowerCase() ? (
+            {proof.trim().toLowerCase() ===
+            (isApiMode ? state.user.username ?? "" : state.user.email).toLowerCase() ? (
               <ConfirmButton
                 title="Close your demo account?"
                 description="Your profile, saved addresses, favorites and bag will be cleared, and you will be signed out. Synthetic order/refund records are retained."
@@ -114,7 +119,9 @@ export function Security() {
               </ConfirmButton>
             ) : (
               <button className="button outline" disabled>
-                Confirm your email to continue
+                {isApiMode
+                  ? "Confirm your username to continue"
+                  : "Confirm your email to continue"}
               </button>
             )}
           </div>

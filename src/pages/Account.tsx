@@ -66,7 +66,13 @@ export function AccountPages() {
             <Icon name="user" />
             <div>
               <strong>{state.user.name}</strong>
-              <span>{state.user.email}</span>
+              <span>
+                {isApiMode
+                  ? state.user.username
+                    ? `@${state.user.username}`
+                    : ""
+                  : state.user.email}
+              </span>
             </div>
           </div>
           <nav aria-label="Account">
@@ -83,7 +89,7 @@ export function AccountPages() {
             className="account-signout"
             onClick={async () => {
               await run({ type: "signOut" });
-              notify("You’ve signed out. Your browser bag is still here.");
+              notify("You’ve signed out.");
               navigate("/home");
             }}
           >

@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { useCommerce } from "../../lib/commerce";
+import { isApiMode } from "../../lib/features";
 import { Empty, Icon, Notice } from "../../components/ui";
 import { AddressText, SectionTitle } from "./shared";
 import { OrderRow } from "./Orders";
@@ -14,7 +15,7 @@ export function Overview() {
         title={`Hello, ${state.user.name.split(" ")[0]}.`}
         description="Make yourself comfortable. Here’s where things stand."
       />
-      {!state.user.verified && (
+      {!isApiMode && !state.user.verified && (
         <Notice title="Confirm your email">
           <p>Finish setting up your demo account.</p>
           <Link className="text-link" to="/auth/verify">
@@ -45,7 +46,11 @@ export function Overview() {
           <p>
             {state.user.name}
             <br />
-            {state.user.email}
+            {isApiMode
+              ? state.user.username
+                ? `@${state.user.username}`
+                : ""
+              : state.user.email}
           </p>
           <Link className="text-link" to="/account/profile">
             Edit your details

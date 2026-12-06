@@ -82,6 +82,7 @@ export function applyCommand(
       break;
     case "signOut":
       s.role = "guest";
+      s.bag = [];
       break;
     case "saveProfile":
       s.user = {

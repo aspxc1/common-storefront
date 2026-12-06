@@ -97,7 +97,7 @@ export function fetchProduct(slug: string) {
 export interface AuthUser {
   id: string;
   name: string;
-  email: string;
+  username: string;
   role: "customer" | "admin";
 }
 
@@ -107,7 +107,7 @@ export function fetchMe() {
 
 export function registerAccount(input: {
   name: string;
-  email: string;
+  username: string;
   password: string;
 }) {
   return apiFetch<{ user: AuthUser }>("/api/auth/register", {
@@ -116,7 +116,7 @@ export function registerAccount(input: {
   });
 }
 
-export function loginAccount(input: { email: string; password: string }) {
+export function loginAccount(input: { username: string; password: string }) {
   return apiFetch<{ user: AuthUser }>("/api/auth/login", {
     method: "POST",
     body: JSON.stringify(input),
