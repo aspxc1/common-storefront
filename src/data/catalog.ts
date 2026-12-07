@@ -44,7 +44,7 @@ const rawProducts: Omit<Product, "status" | "variants">[] = [
     description:
       "Your own little world, wherever the day takes you. A comfortable over-ear silhouette with a clean, understated finish.",
     details:
-      "Over-ear wireless headphone concept. Soft ear cushions, an adjustable headband, and a compact everyday shape. Specifications are illustrative; no technical performance claims are made.",
+      "Over-ear wireless silhouette with soft cushioned ear cups, an adjustable headband, and a compact folding profile for everyday listening.",
   },
   {
     id: "everyday-runner",
@@ -61,7 +61,7 @@ const rawProducts: Omit<Product, "status" | "variants">[] = [
     description:
       "A little energy for wherever you’re headed. An easy athletic profile, expressive color, and a silhouette that works with the rest of your week.",
     details:
-      "Lace-up athletic sneaker with a cushioned-looking sole and fabric upper. Shoe sizes shown are EU. Product photograph is illustrative; this concept does not represent a commercial offer.",
+      "Lace-up athletic sneaker with a cushioned sole and breathable fabric upper. Sizes listed in EU sizing.",
   },
   {
     id: "soft-light",
@@ -77,7 +77,7 @@ const rawProducts: Omit<Product, "status" | "variants">[] = [
     description:
       "A softer ending to the day. An uncomplicated little lamp that makes a quiet corner feel like your favorite corner.",
     details:
-      "Table-light concept for an occasional table or bedside. Finish shown in the product photograph. Lighting specifications, dimensions, and certifications would be verified for a real catalogue.",
+      "Compact angled table lamp designed for an occasional table or bedside in a matte charcoal finish.",
   },
   {
     id: "daily-pack",
@@ -92,7 +92,7 @@ const rawProducts: Omit<Product, "status" | "variants">[] = [
     description:
       "For the things that come with you. A simple, practical carry with a place for your daily essentials and a shape you’ll reach for again.",
     details:
-      "Everyday tote concept. Textile body, long carry handles, and an uncomplicated profile. Capacity and material specifications are not specified in this UI prototype.",
+      "Heavyweight natural canvas tote with wide carry handles and a structured flat-bottom profile.",
   },
   {
     id: "weekend-hoodie",
@@ -108,7 +108,7 @@ const rawProducts: Omit<Product, "status" | "variants">[] = [
     description:
       "The one you leave by the door. A relaxed layer with a little room to move and a lot of reasons to wear it again.",
     details:
-      "Pullover hoodie with a relaxed fit. Size choices demonstrate the clothing purchase flow. Material composition and garment measurements would come from the real product catalogue.",
+      "Relaxed-fit pullover hoodie in heavyweight brushed cotton with ribbed cuffs and a structured hood.",
   },
   {
     id: "daylight-camera",
@@ -123,7 +123,7 @@ const rawProducts: Omit<Product, "status" | "variants">[] = [
     description:
       "For the moments you want to keep. A compact camera concept that puts the joy of looking a little closer back in your hands.",
     details:
-      "Digital-camera concept with an interchangeable-lens silhouette. The photograph is illustrative. Sensor, lens, storage, and performance specifications are deliberately left unclaimed.",
+      "Compact interchangeable-lens digital camera silhouette with tactile top-plate dials and a matte black body.",
   },
   {
     id: "quiet-time",
@@ -138,7 +138,7 @@ const rawProducts: Omit<Product, "status" | "variants">[] = [
     description:
       "A quieter way to keep time. A clear face, an easy silhouette, and just enough detail to feel considered.",
     details:
-      "Analogue wristwatch concept. Face and strap appear as photographed. Water resistance and material specifications have not been established for this prototype.",
+      "Analogue wristwatch with a brushed stone dial, slim case profile, and tonal strap.",
   },
   {
     id: "daily-ritual",
@@ -154,7 +154,7 @@ const rawProducts: Omit<Product, "status" | "variants">[] = [
     description:
       "A few minutes, just for you. A considered set of everyday care essentials for making a little space in your routine.",
     details:
-      "Personal-care gift-set concept. Ingredients, suitability, directions, and safety information would be supplied by a real product provider; none are implied by this visual prototype.",
+      "Coordinated set of daily personal-care bottles in warm amber and sandstone packaging.",
   },
   {
     id: "sun-days",
@@ -169,7 +169,7 @@ const rawProducts: Omit<Product, "status" | "variants">[] = [
     description:
       "For taking the long way home. A simple pair with a confident shape, ready for your next unplanned afternoon.",
     details:
-      "Sunglasses concept. Exact frame dimensions, lens specifications, and UV certification must be verified before commercial sale.",
+      "Acetate-frame sunglasses in a warm tortoise tone designed for everyday bright afternoons.",
   },
   {
     id: "slow-chair",
@@ -184,7 +184,7 @@ const rawProducts: Omit<Product, "status" | "variants">[] = [
     description:
       "An invitation to stay a while. An easy accent chair for a favorite book, a coffee, or doing absolutely nothing.",
     details:
-      "Accent-chair concept. Material, dimensions, assembly requirements, and delivery options are illustrative and require a real furniture catalogue.",
+      "Low-slung upholstered accent chair in muted sage fabric suited for reading corners and living spaces.",
   },
 ];
 

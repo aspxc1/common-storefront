@@ -90,7 +90,7 @@ export function OrderSummary({
           <span>{money(totals.subtotal)}</span>
         </div>
         <div>
-          <span>Sample delivery</span>
+          <span>{isApiMode ? "Standard delivery" : "Sample delivery"}</span>
           <span>{totals.shipping ? money(totals.shipping) : "On us"}</span>
         </div>
         {totals.discount > 0 && (
@@ -205,8 +205,9 @@ export function Checkout() {
             <section className="checkout-signin">
               <h2>A good place to pick up.</h2>
               <p>
-                Sign in for order history and a bag that follows you. Or try the
-                guest purchase flow.
+                {isApiMode
+                  ? "Sign in to place your order and track its status in your account."
+                  : "Sign in for order history and a bag that follows you. Or try the guest purchase flow."}
               </p>
               <Link className="button red" to="/auth/login?next=/checkout">
                 Sign in to continue
@@ -342,7 +343,9 @@ export function Checkout() {
                     <div>
                       <strong>Standard delivery</strong>
                       <p>
-                        Illustrative 3–5 working days.{" "}
+                        {isApiMode
+                          ? "Estimated 3–5 working days. "
+                          : "Illustrative 3–5 working days. "}
                         {(liveQuote ? liveQuote.shipping : quote(state).shipping)
                           ? "$5.00"
                           : "Free delivery"}
@@ -514,8 +517,9 @@ export function Checkout() {
                       </label>
                     )}
                     <p className="muted">
-                      Your selections will be held for 30 minutes. The next
-                      screen simulates a secure hosted payment handoff.
+                      {isApiMode
+                        ? "Your selections will be held for 30 minutes while you complete sandbox payment."
+                        : "Your selections will be held for 30 minutes. The next screen simulates a secure hosted payment handoff."}
                     </p>
                   </ActionForm>
                   {pendingId && (
@@ -596,7 +600,7 @@ export function Payment() {
     try {
       if (isApiMode && result === "cancelled") {
         await run({ type: "cancelOrder", id: order!.id });
-        navigate("/bag?state=payment-cancelled");
+        navigate(`/account/orders/${order!.id}`);
         return;
       }
       await run({ type: "payOrder", id: order!.id, outcome: result });
@@ -618,7 +622,11 @@ export function Payment() {
               ? "A little moment, please."
               : "One last step."
         }
-        description="A preview of the hosted payment handoff."
+        description={
+          isApiMode
+            ? "Complete payment while your stock hold is active."
+            : "A preview of the hosted payment handoff."
+        }
       />
       <StateBoundary>
         <div className="checkout-layout">
@@ -626,7 +634,7 @@ export function Payment() {
             <div className="payment-brand">
               <Icon name="lock" />
               <strong>Common checkout</strong>
-              <span>Simulation</span>
+              <span>{isApiMode ? "Sandbox" : "Simulation"}</span>
             </div>
             <h2>
               {expired
@@ -643,16 +651,33 @@ export function Payment() {
                 <Icon />
               </Link>
             ) : expired ? (
-              <>
-                <p>
-                  Your bag is still here. Check availability and review current
-                  prices before trying again.
-                </p>
-                <Link to="/bag" className="button red">
-                  Return to your bag
-                  <Icon />
-                </Link>
-              </>
+              isApiMode ? (
+                <>
+                  <p>
+                    The stock hold has expired and units were released back to
+                    inventory. You can re-add available items from your order
+                    details or keep shopping.
+                  </p>
+                  <Link
+                    to={`/account/orders/${order.id}`}
+                    className="button red"
+                  >
+                    View order details
+                    <Icon />
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <p>
+                    Your bag is still here. Check availability and review
+                    current prices before trying again.
+                  </p>
+                  <Link to="/bag" className="button red">
+                    Return to your bag
+                    <Icon />
+                  </Link>
+                </>
+              )
             ) : pending ? (
               <>
                 <Notice title="Please don’t place another order.">
@@ -721,7 +746,14 @@ export function Payment() {
             ) : (
               <>
                 {failed && (
-                  <Notice tone="error" title="The test payment was declined.">
+                  <Notice
+                    tone="error"
+                    title={
+                      isApiMode
+                        ? "Payment was declined."
+                        : "The test payment was declined."
+                    }
+                  >
                     Your order is unpaid. Retry payment while your reservation
                     is still valid.
                   </Notice>
@@ -771,7 +803,7 @@ export function Payment() {
                       disabled={busy}
                       onClick={() => pay("cancelled")}
                     >
-                      Cancel and return to bag
+                      Cancel order
                     </button>
                   </>
                 ) : (
@@ -809,7 +841,7 @@ export function Payment() {
                       disabled={busy}
                       onClick={() => pay("cancelled")}
                     >
-                      Cancel and return to bag
+                      Cancel order
                     </button>
                   </>
                 )}
@@ -913,7 +945,7 @@ export function Confirmation() {
             <Icon />
           </Link>
         </div>
-        {state.role === "guest" && (
+        {!isApiMode && state.role === "guest" && (
           <p className="small-print">
             Guest proof demonstration: use {order.email} and {order.id}. A
             backend must deliver and verify an order-scoped link.

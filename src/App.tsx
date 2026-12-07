@@ -167,7 +167,7 @@ function Footer() {
           <Link to="/about">About Common</Link>
           <Link to="/account">Your account</Link>
           <Link to="/admin">Store management</Link>
-          <Link to="/preview">Screens & states</Link>
+          {!isApiMode && <Link to="/preview">Screens & states</Link>}
         </div>
         <span className="footer-year">© Common 2026</span>
       </div>
@@ -293,27 +293,35 @@ function Preview() {
           : `This index is a development companion. Shopping flows don’t expose test controls. Current session: ${state.role}. Fixtures reset on reload; bag selections and favorites stay in this browser.`}
       </Notice>
       <div className="button-row">
-        <button className="button red" onClick={() => role("customer")}>
-          Use demo customer
-          <Icon name="user" />
-        </button>
-        <button className="button outline" onClick={() => role("admin")}>
-          Use demo administrator
-          <Icon name="lock" />
-        </button>
-        <button className="text-link" onClick={() => run({ type: "signOut" })}>
-          Sign out
-        </button>
-        <button
-          className="text-link"
-          onClick={() =>
-            run({ type: "resetDemo" }).then(() =>
-              notify("Demo fixtures reset."),
-            )
-          }
-        >
-          Reset sample data
-        </button>
+        {!isApiMode && (
+          <>
+            <button className="button red" onClick={() => role("customer")}>
+              Use demo customer
+              <Icon name="user" />
+            </button>
+            <button className="button outline" onClick={() => role("admin")}>
+              Use demo administrator
+              <Icon name="lock" />
+            </button>
+          </>
+        )}
+        {(!isApiMode || state.role !== "guest") && (
+          <button className="text-link" onClick={() => run({ type: "signOut" })}>
+            Sign out
+          </button>
+        )}
+        {!isApiMode && (
+          <button
+            className="text-link"
+            onClick={() =>
+              run({ type: "resetDemo" }).then(() =>
+                notify("Demo fixtures reset."),
+              )
+            }
+          >
+            Reset sample data
+          </button>
+        )}
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       <section className="preview-group">
@@ -330,38 +338,42 @@ function Preview() {
             </Link>
           ))}
         </div>
-        <h3>Shopping recovery</h3>
-        <p>
-          <a className="text-link" href="?fixture=expiry#/payment/CM-EXPIRY">
-            Run an 8-second expiry demo
-            <Icon />
-          </a>{" "}
-          — resets the session with the final unit reserved, then releases it
-          automatically.
-        </p>
-        <div className="preview-links">
-          {[
-            [
-              "Unavailable variant",
-              "/product/everyday-runner?state=out-of-stock",
-            ],
-            ["Price change", "/bag?state=price-changed"],
-            ["Stock change", "/bag?state=stock-changed"],
-            ["Bag merge", "/bag?state=merge"],
-            ["Concurrent edit", "/bag?state=conflict"],
-            ["Expired checkout", "/checkout?state=expired"],
-          ].map(([t, p]) => (
-            <Link className="text-link" to={p} key={p}>
-              {t}
-              <Icon />
-            </Link>
-          ))}
-        </div>
-        <p className="muted">
-          For payment states, add an item and complete checkout. The payment
-          preview offers successful, declined and processing outcomes; cancel
-          and expiry paths keep selections available for review.
-        </p>
+        {!isApiMode && (
+          <>
+            <h3>Shopping recovery</h3>
+            <p>
+              <a className="text-link" href="?fixture=expiry#/payment/CM-EXPIRY">
+                Run an 8-second expiry demo
+                <Icon />
+              </a>{" "}
+              — resets the session with the final unit reserved, then releases it
+              automatically.
+            </p>
+            <div className="preview-links">
+              {[
+                [
+                  "Unavailable variant",
+                  "/product/everyday-runner?state=out-of-stock",
+                ],
+                ["Price change", "/bag?state=price-changed"],
+                ["Stock change", "/bag?state=stock-changed"],
+                ["Bag merge", "/bag?state=merge"],
+                ["Concurrent edit", "/bag?state=conflict"],
+                ["Expired checkout", "/checkout?state=expired"],
+              ].map(([t, p]) => (
+                <Link className="text-link" to={p} key={p}>
+                  {t}
+                  <Icon />
+                </Link>
+              ))}
+            </div>
+            <p className="muted">
+              For payment states, add an item and complete checkout. The payment
+              preview offers successful, declined and processing outcomes; cancel
+              and expiry paths keep selections available for review.
+            </p>
+          </>
+        )}
       </section>
       {previewGroups.map((g) => (
         <section className="preview-group" key={g.title}>

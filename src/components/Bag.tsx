@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useCommerce } from "../lib/commerce";
 import { quote } from "../lib/engine";
+import { isApiMode } from "../lib/features";
 import { Empty, Icon, money, Notice, ProductImage } from "./ui";
 export function BagContents({ close }: { close?: () => void }) {
   const { state, run } = useCommerce();
@@ -91,8 +92,12 @@ export function BagContents({ close }: { close?: () => void }) {
         </div>
         <p>
           {quote(state).shipping
-            ? "Sample delivery $5. Free from $100."
-            : "Your bag qualifies for sample free delivery."}
+            ? isApiMode
+              ? "Standard delivery $5. Free from $100."
+              : "Sample delivery $5. Free from $100."
+            : isApiMode
+              ? "Your bag qualifies for free standard delivery."
+              : "Your bag qualifies for sample free delivery."}
         </p>
         <Link to="/checkout" onClick={close} className="button red">
           Continue to checkout

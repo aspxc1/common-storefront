@@ -7,6 +7,7 @@ export type FeatureKey =
   | "catalogue"
   | "auth"
   | "adminCatalogue"
+  | "addresses"
   | "cart"
   | "checkout"
   | "payments"

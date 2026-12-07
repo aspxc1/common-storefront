@@ -12,7 +12,7 @@ import {
   type ProductListResponse,
 } from "../lib/api";
 import { useCommerce, type LoadStatus } from "../lib/commerce";
-import { isApiMode } from "../lib/features";
+import { isApiMode, isLive } from "../lib/features";
 import type { Product } from "../types";
 import {
   Empty,
@@ -743,13 +743,23 @@ export function ProductDetail() {
               <div>
                 <Icon name="truck" />
                 <div>
-                  Delivery, considered<span>Sample shipping from $5</span>
+                  Delivery, considered
+                  <span>
+                    {isApiMode
+                      ? "Standard delivery $5 (free from $100)"
+                      : "Sample shipping from $5"}
+                  </span>
                 </div>
               </div>
               <div>
                 <Icon name="return" />
                 <div>
-                  A little peace of mind<span>Illustrative 30-day returns</span>
+                  A little peace of mind
+                  <span>
+                    {isApiMode
+                      ? "Sandbox store policy"
+                      : "Illustrative 30-day returns"}
+                  </span>
                 </div>
               </div>
             </div>
@@ -771,40 +781,42 @@ export function ProductDetail() {
             </p>
           </div>
         </section>
-        <section className="section review-section">
-          <div className="section-head">
-            <div>
-              <h2>Good things, shared.</h2>
-              <p>Thoughts from the Common community. Illustrative reviews.</p>
+        {isLive("reviews") && (
+          <section className="section review-section">
+            <div className="section-head">
+              <div>
+                <h2>Good things, shared.</h2>
+                <p>Thoughts from the Common community. Illustrative reviews.</p>
+              </div>
+              <Link className="text-link" to={`/account/review/${p.id}`}>
+                Write a review
+                <Icon />
+              </Link>
             </div>
-            <Link className="text-link" to={`/account/review/${p.id}`}>
-              Write a review
-              <Icon />
-            </Link>
-          </div>
-          {reviews.length ? (
-            reviews.map((r) => (
-              <article key={r.id} className="review">
-                <span
-                  aria-label={`${r.rating} out of 5 stars`}
-                  className="review-stars"
-                >
-                  {Array.from({ length: r.rating }, (_, i) => (
-                    <Icon name="star" key={i} />
-                  ))}
-                </span>
-                <h3>{r.title}</h3>
-                <p>{r.body}</p>
-                <small>Verified demo purchase</small>
-              </article>
-            ))
-          ) : (
-            <p className="muted">
-              No published reviews yet. Be the first to share a thought after
-              your purchase.
-            </p>
-          )}
-        </section>
+            {reviews.length ? (
+              reviews.map((r) => (
+                <article key={r.id} className="review">
+                  <span
+                    aria-label={`${r.rating} out of 5 stars`}
+                    className="review-stars"
+                  >
+                    {Array.from({ length: r.rating }, (_, i) => (
+                      <Icon name="star" key={i} />
+                    ))}
+                  </span>
+                  <h3>{r.title}</h3>
+                  <p>{r.body}</p>
+                  <small>Verified demo purchase</small>
+                </article>
+              ))
+            ) : (
+              <p className="muted">
+                No published reviews yet. Be the first to share a thought after
+                your purchase.
+              </p>
+            )}
+          </section>
+        )}
         <section className="section">
           <div className="section-head">
             <h2>Good company for your find.</h2>
@@ -891,7 +903,7 @@ export function BagPage() {
             </Link>
           </Notice>
         )}
-        {(scenario === "merge" || state.role === "customer") && !merged && (
+        {!isApiMode && (scenario === "merge" || state.role === "customer") && !merged && (
           <Notice title="Make room for your saved bag.">
             Your account demo has one saved item.{" "}
             <button
@@ -955,10 +967,12 @@ export function About() {
           Explore the store
           <Icon />
         </Link>
-        <Link to="/preview" className="button outline">
-          Explore screens & states
-          <Icon />
-        </Link>
+        {!isApiMode && (
+          <Link to="/preview" className="button outline">
+            Explore screens & states
+            <Icon />
+          </Link>
+        )}
       </div>
     </article>
   );
