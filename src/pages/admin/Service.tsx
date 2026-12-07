@@ -1,4 +1,5 @@
 import { useCommerce } from "../../lib/commerce";
+import { isApiMode } from "../../lib/features";
 import {
   useFilters,
   usePage,
@@ -36,7 +37,11 @@ export function Audit() {
     <>
       <Heading
         title="Activity log"
-        description="A read-only history of consequential changes in this demo session."
+        description={
+          isApiMode
+            ? "A read-only audit log of catalogue, inventory, fulfillment, and refund actions."
+            : "A read-only history of consequential changes in this demo session."
+        }
       />
       <FilterBar
         query={f.query}

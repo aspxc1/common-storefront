@@ -26,7 +26,7 @@ const accountLinks: [string, string, FeatureKey?][] = [
   ["/account", "Overview"],
   ["/account/orders", "Orders"],
   ["/account/profile", "Your details"],
-  ["/account/addresses", "Addresses"],
+  ["/account/addresses", "Addresses", "addresses"],
   ["/account/security", "Sign-in & security"],
   ["/account/returns", "Returns & cancellations", "returns"],
   ["/saved", "Saved things"],
@@ -46,12 +46,14 @@ export function AccountPages() {
           action="Sign in to your account"
           icon="user"
         />
-        <p className="account-guest-note">
-          Placed an order without an account?{" "}
-          <Link className="text-link" to="/guest-order">
-            Find your guest order
-          </Link>
-        </p>
+        {isLive("guestCheckout") && (
+          <p className="account-guest-note">
+            Placed an order without an account?{" "}
+            <Link className="text-link" to="/guest-order">
+              Find your guest order
+            </Link>
+          </p>
+        )}
       </div>
     );
   return (

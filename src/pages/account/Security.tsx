@@ -18,6 +18,33 @@ export function Security() {
   const [changed, setChanged] = useState(0);
   const [closure, setClosure] = useState(false);
   const [proof, setProof] = useState("");
+  if (isApiMode) {
+    return (
+      <>
+        <SectionTitle
+          title="Sign-in & security"
+          description="Manage your active session for this browser."
+        />
+        <section className="account-section">
+          <h3>Session</h3>
+          <p>
+            You’re signed in with a persistent session cookie. Signing out ends
+            your session on this browser and clears your bag.
+          </p>
+          <AsyncAction
+            onClick={async () => {
+              await run({ type: "signOut" });
+              navigate("/auth/login");
+              notify("You’ve signed out.");
+            }}
+          >
+            Sign out
+            <Icon name="lock" />
+          </AsyncAction>
+        </section>
+      </>
+    );
+  }
   return (
     <>
       <SectionTitle

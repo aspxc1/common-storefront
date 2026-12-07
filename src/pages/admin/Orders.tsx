@@ -25,6 +25,7 @@ import {
   Field,
 } from "../../components/ui";
 import { useCommerce } from "../../lib/commerce";
+import { isApiMode } from "../../lib/features";
 import { useState } from "react";
 
 export function OrderTable({ orders }: { orders: Order[] }) {
@@ -229,14 +230,16 @@ export function OrderDetail() {
       )}
       {o.refundStatus === "failed" && (
         <Notice tone="error" title="Refund failed — shipping is blocked">
-          No money or stock has been restored. Review the failed request, then
-          confirm a successful sandbox outcome below.
+          {isApiMode
+            ? "No money or stock has been restored. Retry reconciliation below to process the refund."
+            : "No money or stock has been restored. Review the failed request, then confirm a successful sandbox outcome below."}
         </Notice>
       )}
       {o.payment === "pending" && (
         <Notice tone="warning" title="Payment needs reconciliation">
-          The provider outcome is pending. Check the simulated result before
-          preparing this order.
+          {isApiMode
+            ? "Payment is awaiting provider webhook confirmation before this order can be prepared."
+            : "The provider outcome is pending. Check the simulated result before preparing this order."}
         </Notice>
       )}
       <div className="admin-order-layout">
@@ -326,7 +329,11 @@ export function OrderDetail() {
                       label="Carrier & tracking reference"
                       name="tracking"
                       defaultValue={o.tracking}
-                      hint="For example, Demo carrier · DEMO-1048. No carrier request is made."
+                      hint={
+                        isApiMode
+                          ? "For example, Sandbox Carrier · TRK-1048. Recorded internally with no external carrier call."
+                          : "For example, Demo carrier · DEMO-1048. No carrier request is made."
+                      }
                     />
                   </ActionForm>
                 )}
@@ -389,7 +396,11 @@ export function OrderDetail() {
               <br />
               {o.address.country}
             </address>
-            <p className="admin-muted">Synthetic demo contact details.</p>
+            <p className="admin-muted">
+              {isApiMode
+                ? "Order contact and delivery snapshot."
+                : "Synthetic demo contact details."}
+            </p>
           </section>
           <section className="admin-form-section">
             <h2>Payment & refunds</h2>
@@ -419,7 +430,7 @@ export function OrderDetail() {
                 </dd>
               </div>
             </dl>
-            {o.payment === "pending" && (
+            {!isApiMode && o.payment === "pending" && (
               <AsyncButton
                 onClick={async () => {
                   await run({ type: "reconcileOrder", id: o.id });
@@ -432,32 +443,58 @@ export function OrderDetail() {
             )}
             {o.refundStatus === "failed" && (
               <AsyncButton
-                onClick={() => run({ type: "reconcileOrder", id: o.id })}
+                onClick={async () => {
+                  await run({ type: "reconcileOrder", id: o.id });
+                  if (isApiMode) notify("Failed refund reconciled.");
+                }}
               >
-                Review failed refund
+                {isApiMode ? "Retry failed refund" : "Review failed refund"}
                 <Icon name="return" />
               </AsyncButton>
             )}
-            {o.payment === "paid" && o.total > o.refunded && !cancellation && (
-              <RefundEditor
-                key={`${o.id}-${o.refunded}-${o.refundStatus}`}
-                order={o}
-              />
+            {isApiMode ? (
+              o.payment === "paid" &&
+              o.total > o.refunded &&
+              o.refundStatus === "none" &&
+              !cancellation ? (
+                ["paid", "packing"].includes(o.status) ? (
+                  <RefundEditor
+                    key={`${o.id}-${o.refunded}-${o.refundStatus}`}
+                    order={o}
+                  />
+                ) : (
+                  <p className="admin-muted">
+                    Full refunds in store management apply to unshipped orders
+                    only.
+                  </p>
+                )
+              ) : null
+            ) : (
+              <>
+                {o.payment === "paid" &&
+                  o.total > o.refunded &&
+                  !cancellation && (
+                    <RefundEditor
+                      key={`${o.id}-${o.refunded}-${o.refundStatus}`}
+                      order={o}
+                    />
+                  )}
+                {!["paid", "refunded"].includes(o.payment) &&
+                  o.status !== "cancelled" && (
+                    <ConfirmButton
+                      danger
+                      title="Cancel this unpaid order?"
+                      description="The demo reservation will be released. This does not create a refund or a payment."
+                      onConfirm={async () => {
+                        await run({ type: "cancelOrder", id: o.id });
+                        notify("Unpaid order cancelled.");
+                      }}
+                    >
+                      Cancel unpaid order
+                    </ConfirmButton>
+                  )}
+              </>
             )}
-            {!["paid", "refunded"].includes(o.payment) &&
-              o.status !== "cancelled" && (
-                <ConfirmButton
-                  danger
-                  title="Cancel this unpaid order?"
-                  description="The demo reservation will be released. This does not create a refund or a payment."
-                  onConfirm={async () => {
-                    await run({ type: "cancelOrder", id: o.id });
-                    notify("Unpaid order cancelled.");
-                  }}
-                >
-                  Cancel unpaid order
-                </ConfirmButton>
-              )}
           </section>
         </aside>
       </div>
@@ -471,6 +508,33 @@ function RefundEditor({ order: o }: { order: Order }) {
     ((o.total - o.refunded) / 100).toFixed(2),
   );
   const [outcome, setOutcome] = useState<"succeeded" | "failed">("succeeded");
+  if (isApiMode) {
+    return (
+      <div className="admin-refund-editor">
+        <h3>Issue a full refund</h3>
+        <p className="admin-muted">
+          Issues a full sandbox refund of {money(o.total)} and restores order
+          stock once.
+        </p>
+        <ConfirmButton
+          danger
+          title="Confirm full sandbox refund?"
+          description={`Refunds ${money(o.total)} and restores unshipped stock once. No real money moves.`}
+          onConfirm={async () => {
+            await run({
+              type: "refundOrder",
+              id: o.id,
+              amount: o.total,
+              outcome: "succeeded",
+            });
+            notify("Full refund recorded.");
+          }}
+        >
+          Issue full refund
+        </ConfirmButton>
+      </div>
+    );
+  }
   return (
     <div className="admin-refund-editor">
       <h3>

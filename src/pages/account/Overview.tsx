@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useCommerce } from "../../lib/commerce";
-import { isApiMode } from "../../lib/features";
+import { isApiMode, isLive } from "../../lib/features";
 import { Empty, Icon, Notice } from "../../components/ui";
 import { AddressText, SectionTitle } from "./shared";
 import { OrderRow } from "./Orders";
@@ -53,22 +53,33 @@ export function Overview() {
               : state.user.email}
           </p>
           <Link className="text-link" to="/account/profile">
-            Edit your details
-            <Icon name="edit" />
+            {isApiMode ? "View your details" : "Edit your details"}
+            <Icon name={isApiMode ? "arrow" : "edit"} />
           </Link>
         </section>
-        <section>
-          <h3>Default delivery address</h3>
-          {address ? (
-            <AddressText address={address} />
-          ) : (
-            <p>You haven’t saved a delivery address yet.</p>
-          )}
-          <Link className="text-link" to="/account/addresses">
-            Manage addresses
-            <Icon name="arrow" />
-          </Link>
-        </section>
+        {isLive("addresses") ? (
+          <section>
+            <h3>Default delivery address</h3>
+            {address ? (
+              <AddressText address={address} />
+            ) : (
+              <p>You haven’t saved a delivery address yet.</p>
+            )}
+            <Link className="text-link" to="/account/addresses">
+              Manage addresses
+              <Icon name="arrow" />
+            </Link>
+          </section>
+        ) : (
+          <section>
+            <h3>Sign-in & security</h3>
+            <p>Signed in with a persistent session cookie.</p>
+            <Link className="text-link" to="/account/security">
+              Manage session
+              <Icon name="arrow" />
+            </Link>
+          </section>
+        )}
       </div>
       <div className="account-saved-line">
         <div>

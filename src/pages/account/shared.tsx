@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Field, Notice } from "../../components/ui";
+import { isApiMode } from "../../lib/features";
 import type { Address, Order } from "../../types";
 
 export const value = (data: FormData, key: string) =>
@@ -55,27 +56,55 @@ export function PasswordFields({ current = false }: { current?: boolean }) {
     <>
       {current && (
         <Field
-          label="Current demo password"
+          label={isApiMode ? "Current password" : "Current demo password"}
           name="currentPassword"
           type="password"
-          hint="Use any test password. This preview does not authenticate credentials."
+          hint={
+            isApiMode
+              ? undefined
+              : "Use any test password. This preview does not authenticate credentials."
+          }
         />
       )}
       <Field
-        label="New demo password"
+        label={
+          isApiMode
+            ? current
+              ? "New password"
+              : "Password"
+            : "New demo password"
+        }
         name="password"
         type="password"
         pattern=".{8,}"
-        hint="At least 8 characters. Use a made-up password for this preview."
+        hint={
+          isApiMode
+            ? "At least 8 characters."
+            : "At least 8 characters. Use a made-up password for this preview."
+        }
       />
-      <Field label="Confirm new password" name="confirmation" type="password" />
+      <Field
+        label={
+          isApiMode
+            ? current
+              ? "Confirm new password"
+              : "Confirm password"
+            : "Confirm new password"
+        }
+        name="confirmation"
+        type="password"
+      />
     </>
   );
 }
 
 export function checkPasswords(data: FormData) {
   if (value(data, "password").length < 8)
-    throw new Error("Use at least 8 characters for your demo password.");
+    throw new Error(
+      isApiMode
+        ? "Password must be at least 8 characters."
+        : "Use at least 8 characters for your demo password.",
+    );
   if (value(data, "password") !== value(data, "confirmation"))
     throw new Error("Your passwords do not match. Please enter them again.");
 }

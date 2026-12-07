@@ -63,7 +63,7 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
     reset: "A fresh start.",
     verify: "One last thing.",
   };
-  if (!titles[mode])
+  if (!titles[mode] || (isApiMode && ["recover", "reset", "verify"].includes(mode)))
     return (
       <div className="wrap account-page">
         <Empty
@@ -116,7 +116,9 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
       <div className="auth-content">
         {scenario === "session-expired" && (
           <Notice tone="warning">
-            Your demo session ended. Sign in to return to where you left off.
+            {isApiMode
+              ? "Your session ended. Sign in to return to where you left off."
+              : "Your demo session ended. Sign in to return to where you left off."}
           </Notice>
         )}
         {mode === "login" && (

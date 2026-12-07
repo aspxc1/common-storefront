@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useCommerce } from "../../lib/commerce";
+import { isApiMode, isLive } from "../../lib/features";
 import {
   ActionForm,
   ConfirmButton,
@@ -276,8 +277,9 @@ export function OrderView({
       </SectionTitle>
       {order.payment === "pending" && (
         <Notice title="Payment is processing">
-          We’re waiting for the simulated payment result. Don’t pay again while
-          this is being checked.
+          {isApiMode
+            ? "We’re waiting for payment confirmation. Don’t pay again while this is being checked."
+            : "We’re waiting for the simulated payment result. Don’t pay again while this is being checked."}
           <Link className="text-link" to={`/payment/${order.id}`}>
             Check payment status
             <Icon />
@@ -288,7 +290,7 @@ export function OrderView({
         <Notice tone="error" title="Your payment didn’t go through">
           Your order has not been paid.{" "}
           {reservationExpired
-            ? "Your reservation has expired; review your bag again."
+            ? "Your reservation has expired; review your items again."
             : "Try the payment step again while your reservation is active."}
         </Notice>
       )}
@@ -296,14 +298,20 @@ export function OrderView({
         !["paid", "refunded"].includes(order.payment) &&
         order.status !== "cancelled" && (
           <Notice tone="warning" title="Your reservation has expired">
-            Return to your bag for a fresh availability and price check.
-            <Link className="text-link" to="/checkout">
-              Review your bag
-              <Icon />
-            </Link>
+            {isApiMode ? (
+              "Your 30-minute reservation expired and the stock was released. Add available items below to start a new checkout."
+            ) : (
+              <>
+                Return to your bag for a fresh availability and price check.
+                <Link className="text-link" to="/checkout">
+                  Review your bag
+                  <Icon />
+                </Link>
+              </>
+            )}
           </Notice>
         )}
-      {["requested", "approved"].includes(cancellation) && (
+      {isLive("returns") && ["requested", "approved"].includes(cancellation) && (
         <Notice
           title={
             cancellation === "approved"
@@ -318,7 +326,7 @@ export function OrderView({
           request is not a completed refund.
         </Notice>
       )}
-      {cancellation === "declined" && (
+      {isLive("returns") && cancellation === "declined" && (
         <Notice tone="warning" title="Cancellation declined">
           The demo store team declined the cancellation request. Your order can
           continue toward delivery.
@@ -332,7 +340,9 @@ export function OrderView({
       )}
       {order.refunded > 0 && (
         <Notice tone="success" title={`${money(order.refunded)} refunded`}>
-          This is the confirmed simulated refund amount.
+          {isApiMode
+            ? "This is the confirmed refund amount."
+            : "This is the confirmed simulated refund amount."}
           {order.refunded < order.total &&
             ` ${money(order.total - order.refunded)} remains paid.`}
         </Notice>
@@ -355,7 +365,7 @@ export function OrderView({
                   <p>
                     Quantity {item.qty} · {money(item.price)} each
                   </p>
-                  {!guest && order.status === "delivered" && (
+                  {!guest && isLive("reviews") && order.status === "delivered" && (
                     <Link
                       className="text-link"
                       to={`/account/review/${item.productId}`}
@@ -403,8 +413,9 @@ export function OrderView({
                     Tracking reference: <span>{order.tracking}</span>
                   </p>
                   <small>
-                    Illustrative tracking in this preview; no carrier
-                    connection.
+                    {isApiMode
+                      ? "Sandbox tracking reference — no external carrier connection."
+                      : "Illustrative tracking in this preview; no carrier connection."}
                   </small>
                 </div>
               </div>
@@ -446,7 +457,9 @@ export function OrderView({
             <h3>Order contact</h3>
             <p className="account-wrap-anywhere">{order.email}</p>
             <small>
-              Saved with this order. Editing your profile won’t change it.
+              {isApiMode
+                ? "Saved with this order."
+                : "Saved with this order. Editing your profile won’t change it."}
             </small>
           </section>
         </aside>
@@ -461,7 +474,11 @@ export function OrderView({
         {canCancel && (
           <ConfirmButton
             title="Cancel this unpaid order?"
-            description="Your reserved items will be released. The items in your bag will stay there for another time."
+            description={
+              isApiMode
+                ? "Your reserved items will be released back to available stock."
+                : "Your reserved items will be released. The items in your bag will stay there for another time."
+            }
             onConfirm={async () => {
               await run({ type: "cancelOrder", id: order.id });
               notify("Your unpaid order has been cancelled.");
@@ -474,7 +491,7 @@ export function OrderView({
           Add available items to bag
           <Icon name="bag" />
         </AsyncAction>
-        {!guest && order.status === "delivered" && !returnRequest && (
+        {!guest && isLive("returns") && order.status === "delivered" && !returnRequest && (
           <Link
             className="button outline"
             to={`/account/returns?order=${order.id}`}
@@ -483,7 +500,7 @@ export function OrderView({
             <Icon name="return" />
           </Link>
         )}
-        {!guest && returnRequest && (
+        {!guest && isLive("returns") && returnRequest && (
           <Link className="text-link" to="/account/returns">
             View return · {returnRequest.status}
             <Icon />
@@ -493,13 +510,14 @@ export function OrderView({
       {reorderResult && (
         <Notice>
           {reorderResult}
-          <Link className="text-link" to="/checkout">
+          <Link className="text-link" to="/bag">
             Review your bag
             <Icon />
           </Link>
         </Notice>
       )}
       {!guest &&
+        isLive("returns") &&
         ["paid", "packing"].includes(order.status) &&
         order.refundStatus === "none" && (
           <section className="account-section account-cancel-request">

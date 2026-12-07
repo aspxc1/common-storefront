@@ -109,7 +109,11 @@ export function ProductEditor() {
     return (
       <AdminEmpty
         title="This product could not be found."
-        description="It may have been removed from this demo session."
+        description={
+          isApiMode
+            ? "It may have been removed or the URL may be incorrect."
+            : "It may have been removed from this demo session."
+        }
       >
         <Link className="button red" to="/admin/products">
           Back to products
