@@ -28,7 +28,7 @@ import {
   NotFound,
 } from "./pages/Shop";
 import { Checkout, Payment, Confirmation } from "./pages/Checkout";
-import { AuthPage, AccountPages, GuestOrderPage } from "./pages/Account";
+import { AuthPage, AccountPages } from "./pages/Account";
 import { AdminPages } from "./pages/Admin";
 
 function Header() {
@@ -416,7 +416,6 @@ function Content() {
               element={<AuthPage key={location.pathname} />}
             />
             <Route path="/account/*" element={<AccountPages />} />
-            <Route path="/guest-order" element={<GuestOrderPage />} />
             <Route path="/admin/*" element={<AdminPages />} />
             <Route path="/preview" element={<Preview />} />
             <Route path="/about" element={<About />} />

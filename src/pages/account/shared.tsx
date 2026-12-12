@@ -1,13 +1,9 @@
 import { useState, type ReactNode } from "react";
 import { Field, Notice } from "../../components/ui";
-import { isApiMode } from "../../lib/features";
-import type { Address, Order } from "../../types";
+import type { Address } from "../../types";
 
 export const value = (data: FormData, key: string) =>
   String(data.get(key) || "").trim();
-
-export const pause = () =>
-  new Promise<void>((resolve) => window.setTimeout(resolve, 300));
 
 export function AsyncAction({
   children,
@@ -51,60 +47,24 @@ export function AsyncAction({
   );
 }
 
-export function PasswordFields({ current = false }: { current?: boolean }) {
+export function PasswordFields() {
   return (
     <>
-      {current && (
-        <Field
-          label={isApiMode ? "Current password" : "Current demo password"}
-          name="currentPassword"
-          type="password"
-          hint={
-            isApiMode
-              ? undefined
-              : "Use any test password. This preview does not authenticate credentials."
-          }
-        />
-      )}
       <Field
-        label={
-          isApiMode
-            ? current
-              ? "New password"
-              : "Password"
-            : "New demo password"
-        }
+        label="Password"
         name="password"
         type="password"
         pattern=".{8,}"
-        hint={
-          isApiMode
-            ? "At least 8 characters."
-            : "At least 8 characters. Use a made-up password for this preview."
-        }
+        hint="At least 8 characters."
       />
-      <Field
-        label={
-          isApiMode
-            ? current
-              ? "Confirm new password"
-              : "Confirm password"
-            : "Confirm new password"
-        }
-        name="confirmation"
-        type="password"
-      />
+      <Field label="Confirm password" name="confirmation" type="password" />
     </>
   );
 }
 
 export function checkPasswords(data: FormData) {
   if (value(data, "password").length < 8)
-    throw new Error(
-      isApiMode
-        ? "Password must be at least 8 characters."
-        : "Use at least 8 characters for your demo password.",
-    );
+    throw new Error("Password must be at least 8 characters.");
   if (value(data, "password") !== value(data, "confirmation"))
     throw new Error("Your passwords do not match. Please enter them again.");
 }
@@ -141,17 +101,4 @@ export function AddressText({ address }: { address: Address }) {
       {address.country}
     </address>
   );
-}
-
-export function cancellationStatus(order: Order) {
-  const event = order.timeline
-    .filter((item) => item.title.startsWith("Cancellation"))
-    .at(-1);
-  if (!event) return "";
-  if (order.payment === "refunded") return "refunded";
-  return event.title.includes("declined")
-    ? "declined"
-    : event.title.includes("approved")
-      ? "approved"
-      : "requested";
 }

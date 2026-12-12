@@ -1,12 +1,10 @@
 import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useCommerce } from "../../lib/commerce";
-import { isApiMode, isLive } from "../../lib/features";
+import { isApiMode } from "../../lib/features";
 import {
-  ActionForm,
   ConfirmButton,
   Empty,
-  Field,
   Icon,
   Notice,
   ProductImage,
@@ -16,13 +14,7 @@ import {
   useScenario,
 } from "../../components/ui";
 import type { Order } from "../../types";
-import {
-  AddressText,
-  AsyncAction,
-  SectionTitle,
-  cancellationStatus,
-  value,
-} from "./shared";
+import { AddressText, AsyncAction, SectionTitle } from "./shared";
 
 export function OrderRow({ order }: { order: Order }) {
   return (
@@ -197,22 +189,12 @@ export function OrderDetails() {
   );
 }
 
-export function OrderView({
-  order,
-  guest = false,
-}: {
-  order: Order;
-  guest?: boolean;
-}) {
+export function OrderView({ order }: { order: Order }) {
   const { state, run, notify } = useCommerce();
   const [reorderResult, setReorderResult] = useState("");
   const canCancel =
     !["paid", "refunded"].includes(order.payment) &&
     !["cancelled", "refunded"].includes(order.status);
-  const cancellation = cancellationStatus(order);
-  const returnRequest = state.returns.find(
-    (item) => item.orderId === order.id && item.status !== "declined",
-  );
   const reservationExpired =
     order.reservationEnds !== undefined && order.reservationEnds < Date.now();
   const reorder = async () => {
@@ -264,11 +246,9 @@ export function OrderView({
   };
   return (
     <>
-      {!guest && (
-        <Link className="text-link account-back" to="/account/orders">
-          All orders
-        </Link>
-      )}
+      <Link className="text-link account-back" to="/account/orders">
+        All orders
+      </Link>
       <SectionTitle
         title={`Order ${order.id}`}
         description={`Placed ${date(order.date)} · ${order.items.reduce((sum, item) => sum + item.qty, 0)} items`}
@@ -311,27 +291,6 @@ export function OrderView({
             )}
           </Notice>
         )}
-      {isLive("returns") && ["requested", "approved"].includes(cancellation) && (
-        <Notice
-          title={
-            cancellation === "approved"
-              ? "Cancellation approved · refund pending"
-              : "Cancellation requested"
-          }
-        >
-          {cancellation === "approved"
-            ? "The store team approved your cancellation. Your simulated refund still needs to be processed."
-            : "The store team will review your request."}{" "}
-          Your order is blocked from shipping while the refund is pending. A
-          request is not a completed refund.
-        </Notice>
-      )}
-      {isLive("returns") && cancellation === "declined" && (
-        <Notice tone="warning" title="Cancellation declined">
-          The demo store team declined the cancellation request. Your order can
-          continue toward delivery.
-        </Notice>
-      )}
       {order.refundStatus === "failed" && (
         <Notice tone="warning" title="Refund needs attention">
           Your refund has not completed. The store team needs to resolve it.
@@ -365,19 +324,6 @@ export function OrderView({
                   <p>
                     Quantity {item.qty} · {money(item.price)} each
                   </p>
-                  {!guest && isLive("reviews") && order.status === "delivered" && (
-                    <Link
-                      className="text-link"
-                      to={`/account/review/${item.productId}`}
-                    >
-                      {state.reviews.some(
-                        (review) => review.productId === item.productId,
-                      )
-                        ? "Edit your review"
-                        : "Write a review"}
-                      <Icon name="star" />
-                    </Link>
-                  )}
                 </div>
                 <strong>{money(item.price * item.qty)}</strong>
               </article>
@@ -434,12 +380,6 @@ export function OrderView({
                 <dt>Delivery</dt>
                 <dd>{order.shipping ? money(order.shipping) : "Free"}</dd>
               </div>
-              {order.discount > 0 && (
-                <div>
-                  <dt>Discount</dt>
-                  <dd>−{money(order.discount)}</dd>
-                </div>
-              )}
               <div className="account-total">
                 <dt>Total</dt>
                 <dd>{money(order.total)}</dd>
@@ -456,11 +396,7 @@ export function OrderView({
           <section>
             <h3>Order contact</h3>
             <p className="account-wrap-anywhere">{order.email}</p>
-            <small>
-              {isApiMode
-                ? "Saved with this order."
-                : "Saved with this order. Editing your profile won’t change it."}
-            </small>
+            <small>Saved with this order.</small>
           </section>
         </aside>
       </div>
@@ -491,21 +427,6 @@ export function OrderView({
           Add available items to bag
           <Icon name="bag" />
         </AsyncAction>
-        {!guest && isLive("returns") && order.status === "delivered" && !returnRequest && (
-          <Link
-            className="button outline"
-            to={`/account/returns?order=${order.id}`}
-          >
-            Start a return
-            <Icon name="return" />
-          </Link>
-        )}
-        {!guest && isLive("returns") && returnRequest && (
-          <Link className="text-link" to="/account/returns">
-            View return · {returnRequest.status}
-            <Icon />
-          </Link>
-        )}
       </div>
       {reorderResult && (
         <Notice>
@@ -514,55 +435,6 @@ export function OrderView({
             Review your bag
             <Icon />
           </Link>
-        </Notice>
-      )}
-      {!guest &&
-        isLive("returns") &&
-        ["paid", "packing"].includes(order.status) &&
-        order.refundStatus === "none" && (
-          <section className="account-section account-cancel-request">
-            <h3>Need to cancel?</h3>
-            <p>
-              Ask the store team before your order ships. A refund is only
-              confirmed after the request is approved and processed.
-            </p>
-            <ActionForm
-              submitLabel="Request cancellation"
-              success="Your cancellation request has been sent to the demo store team."
-              onSubmit={async (data) => {
-                await run({
-                  type: "requestCancellation",
-                  id: order.id,
-                  reason: value(data, "cancellationReason"),
-                });
-              }}
-            >
-              <Field label="Reason for cancellation" name="cancellationReason">
-                <select
-                  id="field-cancellationReason"
-                  name="cancellationReason"
-                  required
-                  defaultValue=""
-                >
-                  <option value="" disabled>
-                    Select a reason
-                  </option>
-                  <option>Ordered by mistake</option>
-                  <option>Need to change the order</option>
-                  <option>No longer needed</option>
-                  <option>Other</option>
-                </select>
-              </Field>
-            </ActionForm>
-          </section>
-        )}
-      {guest && (
-        <Notice title="Keep this order close">
-          <Link className="text-link" to="/auth/register">
-            Create a demo account
-          </Link>{" "}
-          to explore account features. Secure linking of a guest purchase to an
-          account is not connected in this preview.
         </Notice>
       )}
     </>
