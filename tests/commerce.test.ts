@@ -1,6 +1,16 @@
 import { expect, test } from "vitest";
 import { createInitialState } from "../src/data/seed.ts";
 import { applyCommand, quote } from "../src/lib/engine.ts";
+import type { Address } from "../src/types.ts";
+
+const demoAddress: Address = {
+  label: "Home",
+  name: "Avery Morgan",
+  line1: "12 Example Street",
+  city: "Portland",
+  postalCode: "97205",
+  country: "United States",
+};
 
 test("expired final-unit reservations release once and allow a fresh checkout", () => {
   let s = createInitialState();
@@ -16,7 +26,7 @@ test("expired final-unit reservations release once and allow a fresh checkout", 
     {
       type: "createOrder",
       id: "old-hold",
-      address: s.addresses[0],
+      address: demoAddress,
       email: "demo@example.test",
     },
     0,
@@ -32,7 +42,7 @@ test("expired final-unit reservations release once and allow a fresh checkout", 
     {
       type: "createOrder",
       id: "fresh-hold",
-      address: s.addresses[0],
+      address: demoAddress,
       email: "demo@example.test",
     },
     32 * 60 * 1000,
@@ -41,20 +51,10 @@ test("expired final-unit reservations release once and allow a fresh checkout", 
   expect(s.orders[0].status).toBe("pending");
 });
 
-test("changing demo identity resets email verification", () => {
-  let s = createInitialState();
-  s.user.verified = true;
-  s = applyCommand(s, {
-    type: "signIn",
-    role: "customer",
-    email: "another@example.test",
-  });
-  expect(s.user.verified).toBe(false);
-});
-
-test("signOut resets role to guest and clears bag", () => {
+test("signOut resets role to guest and clears bag while preserving saved items", () => {
   let s = createInitialState();
   const p = s.products[0];
+  s = applyCommand(s, { type: "saveToggle", id: p.id });
   s = applyCommand(s, {
     type: "bagAdd",
     productId: p.id,
@@ -62,70 +62,14 @@ test("signOut resets role to guest and clears bag", () => {
     qty: 1,
   });
   expect(s.bag.length).toBe(1);
+  expect(s.saved).toEqual([p.id]);
   s = applyCommand(s, { type: "signOut" });
   expect(s.role).toBe("guest");
   expect(s.bag).toEqual([]);
+  expect(s.saved).toEqual([p.id]);
 });
 
-test("promotion codes are unique and use whole percentages", () => {
-  const s = createInitialState();
-  expect(() =>
-    applyCommand(s, {
-      type: "savePromotion",
-      promotion: { id: "other", code: "common10", percent: 10, active: true },
-    }),
-  ).toThrow(/unique|exists/i);
-  expect(() =>
-    applyCommand(s, {
-      type: "savePromotion",
-      promotion: { id: "other", code: "NEW", percent: 10.5, active: true },
-    }),
-  ).toThrow(/whole|integer/i);
-});
-
-test("a received damaged return never restores sellable stock", () => {
-  let s = createInitialState();
-  const o = s.orders.find((o) => o.status === "delivered")!;
-  const l = o.items[0];
-  const stock = s.products.find((p) => p.id === l.productId)!.variants[0].stock;
-  s = applyCommand(s, {
-    type: "requestReturn",
-    request: {
-      id: "damage",
-      orderId: o.id,
-      reason: "Damaged",
-      notes: "",
-      status: "requested",
-      itemIds: [l.id],
-    },
-  });
-  s = applyCommand(s, {
-    type: "updateReturn",
-    id: "damage",
-    status: "approved",
-  });
-  expect(() =>
-    applyCommand(s, {
-      type: "updateReturn",
-      id: "damage",
-      status: "received",
-      condition: "damaged",
-      restock: true,
-    }),
-  ).toThrow(/damaged/i);
-  s = applyCommand(s, {
-    type: "updateReturn",
-    id: "damage",
-    status: "received",
-    condition: "damaged",
-    restock: false,
-  });
-  expect(
-    s.products.find((p) => p.id === l.productId)!.variants[0].stock,
-  ).toBe(stock);
-});
-
-test("a valid variant is required and a bag never exceeds stock", () => {
+test("a valid variant is required and a bag never exceeds stock or per-item cap", () => {
   const s = createInitialState();
   const p = s.products[0];
   expect(() =>
@@ -146,7 +90,7 @@ test("a valid variant is required and a bag never exceeds stock", () => {
   ).toThrow(/quantity|stock/i);
 });
 
-test("a quote uses catalogue prices and preserves exact cents", () => {
+test("a quote uses catalogue prices, preserves exact cents, and applies free-shipping threshold", () => {
   let s = createInitialState();
   const p = s.products[0];
   s = applyCommand(s, {
@@ -157,6 +101,15 @@ test("a quote uses catalogue prices and preserves exact cents", () => {
   });
   expect(quote(s).subtotal).toBe(p.price);
   expect(quote(s).shipping).toBe(500);
+  expect(quote(s).total).toBe(p.price + 500);
+  const expensive = s.products.find((item) => item.price >= 10000)!;
+  s = applyCommand(s, {
+    type: "bagAdd",
+    productId: expensive.id,
+    variantId: expensive.variants[0].id,
+    qty: 1,
+  });
+  expect(quote(s).shipping).toBe(0);
 });
 
 test("paid order snapshots do not change with catalogue edits and later bag additions survive", () => {
@@ -172,7 +125,7 @@ test("paid order snapshots do not change with catalogue edits and later bag addi
   s = applyCommand(s, {
     type: "createOrder",
     id: "test",
-    address: s.addresses[0],
+    address: demoAddress,
     email: "demo@example.test",
   });
   const order = s.orders.find((o) => o.id === "test")!;
@@ -193,43 +146,53 @@ test("paid order snapshots do not change with catalogue edits and later bag addi
   expect(again.bag[0].qty).toBe(2);
 });
 
-test("refund blocks shipping, caps amounts, and full unfulfilled refund restores stock once", () => {
+test("full unshipped refund restores stock once and blocks shipped or repeated refunds", () => {
+  let s = createInitialState();
+  const order = s.orders.find((o) => o.status === "paid")!;
+  const p = s.products.find((p) => p.id === order.items[0].productId)!;
+  const before = p.variants[0].stock;
+  s = applyCommand(s, { type: "refundOrder", id: order.id });
+  const refunded = s.orders.find((o) => o.id === order.id)!;
+  expect(refunded.status).toBe("refunded");
+  expect(refunded.payment).toBe("refunded");
+  expect(refunded.refundStatus).toBe("succeeded");
+  expect(refunded.refunded).toBe(order.total);
+  expect(
+    s.products.find((p) => p.id === order.items[0].productId)!.variants[0].stock,
+  ).toBe(before + order.items[0].qty);
+  expect(() =>
+    applyCommand(s, { type: "refundOrder", id: order.id }),
+  ).toThrow(/paid|refunded/i);
+  const delivered = s.orders.find((o) => o.status === "delivered")!;
+  expect(() =>
+    applyCommand(s, { type: "refundOrder", id: delivered.id }),
+  ).toThrow(/unshipped/i);
+});
+
+test("reconcileOrder retries a failed refund and restocks unshipped orders once", () => {
   let s = createInitialState();
   const order = s.orders.find((o) => o.status === "paid")!;
   const p = s.products.find((p) => p.id === order.items[0].productId)!;
   const before = p.variants[0].stock;
   expect(() =>
-    applyCommand(s, {
-      type: "refundOrder",
-      id: order.id,
-      amount: order.total + 1,
-    }),
-  ).toThrow(/amount/i);
-  s = applyCommand(s, {
-    type: "refundOrder",
-    id: order.id,
-    amount: order.total,
-    outcome: "failed",
-  });
+    applyCommand(s, { type: "reconcileOrder", id: order.id }),
+  ).toThrow(/failed refund/i);
+  order.refundStatus = "failed";
   expect(() =>
     applyCommand(s, { type: "shipOrder", id: order.id, tracking: "DEMO" }),
   ).toThrow(/refund/i);
-  s = applyCommand(s, {
-    type: "refundOrder",
-    id: order.id,
-    amount: order.total,
-  });
+  s = applyCommand(s, { type: "reconcileOrder", id: order.id });
+  const reconciled = s.orders.find((o) => o.id === order.id)!;
+  expect(reconciled.refundStatus).toBe("succeeded");
+  expect(reconciled.refunded).toBe(order.total);
+  expect(reconciled.payment).toBe("refunded");
+  expect(reconciled.status).toBe("refunded");
   expect(
-    s.products.find((p) => p.id === order.items[0].productId)!.variants[0]
-      .stock,
+    s.products.find((p) => p.id === order.items[0].productId)!.variants[0].stock,
   ).toBe(before + order.items[0].qty);
   expect(() =>
-    applyCommand(s, {
-      type: "refundOrder",
-      id: order.id,
-      amount: order.total,
-    }),
-  ).toThrow(/amount|refunded/i);
+    applyCommand(s, { type: "reconcileOrder", id: order.id }),
+  ).toThrow(/failed refund/i);
 });
 
 test("expired payment cannot confirm an unallocated order", () => {
@@ -246,7 +209,7 @@ test("expired payment cannot confirm an unallocated order", () => {
     {
       type: "createOrder",
       id: "expired",
-      address: s.addresses[0],
+      address: demoAddress,
       email: "demo@example.test",
     },
     0,
@@ -271,48 +234,4 @@ test("variant prices determine checkout totals", () => {
     qty: 1,
   });
   expect(quote(s).subtotal).toBe(9451);
-});
-
-test("return receipt requires inspection and restocks only selected quantities", () => {
-  let s = createInitialState();
-  const o = s.orders.find((o) => o.status === "delivered")!;
-  o.items[0].qty = 3;
-  const l = o.items[0];
-  const p = s.products.find((p) => p.id === l.productId)!;
-  const before = p.variants[0].stock;
-  s = applyCommand(s, {
-    type: "requestReturn",
-    request: {
-      id: "ret",
-      orderId: o.id,
-      reason: "Changed mind",
-      notes: "",
-      status: "requested",
-      itemIds: [l.id],
-      quantities: { [l.id]: 1 },
-    },
-  });
-  s = applyCommand(s, { type: "updateReturn", id: "ret", status: "approved" });
-  expect(() =>
-    applyCommand(s, { type: "updateReturn", id: "ret", status: "received" }),
-  ).toThrow(/inspect|condition/i);
-  s = applyCommand(s, {
-    type: "updateReturn",
-    id: "ret",
-    status: "received",
-    condition: "resaleable",
-    restock: true,
-  });
-  expect(
-    s.products.find((p) => p.id === l.productId)!.variants[0].stock,
-  ).toBe(before + 1);
-  expect(() =>
-    applyCommand(s, {
-      type: "updateReturn",
-      id: "ret",
-      status: "received",
-      condition: "resaleable",
-      restock: true,
-    }),
-  ).toThrow(/order|step/i);
 });

@@ -222,21 +222,19 @@ export function Checkout() {
                   submitLabel="Continue to review"
                   onSubmit={(data) => {
                     setAddress({
-                      id: "checkout",
                       label: "Delivery",
                       name: String(data.get("name")),
                       line1: String(data.get("line1")),
                       city: String(data.get("city")),
                       postalCode: String(data.get("postalCode")),
                       country: String(data.get("country")),
-                      isDefault: false,
                     });
                     setEmail(String(data.get("email")));
                     setStep(2);
                   }}
                 >
                   <h2>Where shall we send it?</h2>
-                  <div className="field-grid" key={address?.id || "new"}>
+                  <div className="field-grid" key={address ? "saved" : "new"}>
                     <Field
                       label="Full name"
                       name="name"

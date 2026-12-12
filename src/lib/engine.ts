@@ -1,6 +1,6 @@
 import type { CommerceState, Command, Order } from "../types";
 import { createInitialState } from "../data/seed";
-export function quote(s: CommerceState, code = "") {
+export function quote(s: CommerceState) {
   const subtotal = s.bag.reduce((sum, l) => {
     const p = s.products.find((p) => p.id === l.productId);
     return (
@@ -9,20 +9,11 @@ export function quote(s: CommerceState, code = "") {
         l.qty
     );
   }, 0);
-  const promo = code
-    ? s.promotions.find((p) => p.active && p.code === code.toUpperCase())
-    : undefined;
-  if (code && !promo)
-    throw new Error(
-      "This code is not available. Check it or continue without a code.",
-    );
-  const discount = Math.round((subtotal * (promo?.percent || 0)) / 100);
   const shipping = subtotal === 0 || subtotal >= 10000 ? 0 : 500;
   return {
     subtotal,
-    discount,
     shipping,
-    total: subtotal - discount + shipping,
+    total: subtotal + shipping,
   };
 }
 function validQuantity(n: number) {
@@ -72,48 +63,13 @@ export function applyCommand(
     case "signIn":
       s.role = c.role;
       s.user = {
-        ...s.user,
         name: c.name || s.user.name,
-        email: c.email || s.user.email,
-        verified:
-          (!c.email || c.email.toLowerCase() === s.user.email.toLowerCase()) &&
-          s.user.verified,
+        username: c.username || s.user.username,
       };
       break;
     case "signOut":
       s.role = "guest";
       s.bag = [];
-      break;
-    case "saveProfile":
-      s.user = {
-        ...s.user,
-        name: c.name,
-        email: c.email,
-        verified: c.email === s.user.email && s.user.verified,
-      };
-      break;
-    case "verifyEmail":
-      s.user.verified = true;
-      break;
-    case "closeAccount":
-      s.role = "guest";
-      s.user = { name: "Guest", email: "", verified: false };
-      s.addresses = [];
-      s.saved = [];
-      s.bag = [];
-      break;
-    case "saveAddress":
-      if (c.address.isDefault)
-        s.addresses.forEach((a) => (a.isDefault = false));
-      s.addresses = [
-        ...s.addresses.filter((a) => a.id !== c.address.id),
-        c.address,
-      ];
-      break;
-    case "removeAddress":
-      s.addresses = s.addresses.filter((a) => a.id !== c.id);
-      if (s.addresses.length && !s.addresses.some((a) => a.isDefault))
-        s.addresses[0].isDefault = true;
       break;
     case "saveToggle":
       s.saved = s.saved.includes(c.id)
@@ -137,16 +93,6 @@ export function applyCommand(
     }
     case "bagRemove":
       s.bag = s.bag.filter((l) => l.id !== c.id);
-      break;
-    case "bagMerge":
-      if (c.strategy === "merge") {
-        const p = s.products.find(
-          (p) =>
-            p.status === "published" && p.variants.some((v) => v.stock > 0),
-        );
-        if (p && !s.bag.some((l) => l.productId === p.id))
-          add(p.id, p.variants[0].id, 1);
-      }
       break;
     case "saveProduct": {
       const p = c.product;
@@ -214,7 +160,7 @@ export function applyCommand(
         !c.address.city.trim()
       )
         throw new Error("Complete your contact and delivery details.");
-      const totals = quote(s, c.promotion);
+      const totals = quote(s);
       const items = s.bag.map((l) => {
         const p = s.products.find(
           (p) => p.id === l.productId && p.status === "published",
@@ -372,212 +318,52 @@ export function applyCommand(
     }
     case "refundOrder": {
       const o = order(c.id);
-      if (
-        o.payment !== "paid" ||
-        !Number.isSafeInteger(c.amount) ||
-        c.amount < 1 ||
-        c.amount > o.total - o.refunded
-      )
-        throw new Error(
-          "Refund amount must not exceed the remaining paid amount.",
-        );
-      o.refundStatus = c.outcome === "failed" ? "failed" : "succeeded";
-      if (c.outcome !== "failed") {
-        o.refunded += c.amount;
-        if (o.refunded === o.total) {
-          if (!["shipped", "delivered"].includes(o.status)) {
-            for (const l of o.items) {
-              const v = s.products
-                .find((p) => p.id === l.productId)
-                ?.variants.find((v) => v.id === l.variantId);
-              if (v) v.stock += l.qty;
-            }
-          }
-          o.payment = "refunded";
-          o.status = "refunded";
-        } else o.refundStatus = "none";
+      if (o.payment !== "paid") {
+        throw new Error("Order is not paid.");
       }
+      if (!["paid", "packing"].includes(o.status)) {
+        throw new Error("Only paid, unshipped orders can be refunded.");
+      }
+      if (o.refundStatus !== "none" && o.refundStatus !== "failed") {
+        throw new Error("Order is already refunded.");
+      }
+      o.refundStatus = "succeeded";
+      o.refunded = o.total;
+      for (const l of o.items) {
+        const v = s.products
+          .find((p) => p.id === l.productId)
+          ?.variants.find((v) => v.id === l.variantId);
+        if (v) v.stock += l.qty;
+      }
+      o.payment = "refunded";
+      o.status = "refunded";
+      o.timeline.push({
+        title: "Order refunded",
+        date: new Date(now).toLocaleDateString("en-US"),
+      });
       break;
     }
     case "reconcileOrder": {
       const o = order(c.id);
-      if (o.payment === "pending") {
-        if (o.reservationEnds !== undefined && now > o.reservationEnds) {
-          release(o);
-          o.payment = "failed";
-          o.status = "cancelled";
-          o.timeline.push({
-            title: "Expired payment requires a new checkout",
-            date: new Date(now).toLocaleDateString("en-US"),
-          });
-          break;
-        }
-        o.payment = "paid";
-        o.status = "paid";
-        for (const l of o.bagSnapshot || []) {
-          const existing = s.bag.find((b) => b.id === l.id);
-          if (existing) existing.qty -= l.qty;
-        }
-        s.bag = s.bag.filter((l) => l.qty > 0);
-        delete o.bagSnapshot;
-      } else if (o.refundStatus === "failed") {
-        o.refundStatus = "pending";
+      if (o.refundStatus !== "failed") {
+        throw new Error("Order is not in a failed refund state.");
       }
-      break;
-    }
-    case "requestCancellation": {
-      const o = order(c.id);
-      if (!["paid", "packing"].includes(o.status) || o.refundStatus !== "none")
-        throw new Error(
-          "This order cannot start another cancellation. Check its status.",
-        );
-      o.refundStatus = "pending";
+      o.refundStatus = "succeeded";
+      o.refunded = o.total;
+      if (o.payment === "paid" && !["shipped", "delivered"].includes(o.status)) {
+        for (const l of o.items) {
+          const v = s.products
+            .find((p) => p.id === l.productId)
+            ?.variants.find((v) => v.id === l.variantId);
+          if (v) v.stock += l.qty;
+        }
+      }
+      o.payment = "refunded";
+      o.status = "refunded";
       o.timeline.push({
-        title: "Cancellation requested: " + c.reason,
+        title: "Refund reconciled",
         date: new Date(now).toLocaleDateString("en-US"),
       });
-      break;
-    }
-    case "resolveCancellation": {
-      const o = order(c.id);
-      if (o.refundStatus !== "pending")
-        throw new Error("No cancellation is awaiting a decision.");
-      o.refundStatus = c.approve ? "pending" : "none";
-      o.timeline.push({
-        title: c.approve
-          ? "Cancellation approved — refund needed"
-          : "Cancellation declined",
-        date: new Date(now).toLocaleDateString("en-US"),
-      });
-      break;
-    }
-    case "requestReturn": {
-      const o = order(c.request.orderId);
-      const r = c.request;
-      if (o.status !== "delivered" || !r.itemIds.length || !r.reason.trim())
-        throw new Error("Select delivered items and a return reason.");
-      if (s.returns.some((x) => x.orderId === o.id && x.status !== "declined"))
-        throw new Error("A return is already in progress for this order.");
-      for (const id of r.itemIds) {
-        const l = o.items.find((l) => l.id === id);
-        const qty = r.quantities?.[id] ?? l?.qty ?? 0;
-        if (!l || !Number.isInteger(qty) || qty < 1 || qty > l.qty)
-          throw new Error("Return quantities must match the delivered items.");
-      }
-      s.returns.unshift({ ...r, status: "requested" });
-      break;
-    }
-    case "updateReturn": {
-      const r = s.returns.find((r) => r.id === c.id);
-      if (!r) throw new Error("Return not found.");
-      const allowed: Record<string, string[]> = {
-        requested: ["approved", "declined"],
-        approved: ["received"],
-        received: ["refunded"],
-      };
-      if (!allowed[r.status]?.includes(c.status))
-        throw new Error(
-          "Follow the return decision and receipt steps in order.",
-        );
-      const o = order(r.orderId);
-      const lines = o.items.filter((l) => r.itemIds.includes(l.id));
-      if (c.status === "received") {
-        if (!c.condition)
-          throw new Error("Record the inspected condition before receipt.");
-        if (c.restock && c.condition !== "resaleable")
-          throw new Error("Damaged goods cannot be restocked.");
-        r.condition = c.condition;
-        r.restock = Boolean(c.restock);
-        if (c.restock)
-          for (const l of lines) {
-            const v = s.products
-              .find((p) => p.id === l.productId)
-              ?.variants.find((v) => v.id === l.variantId);
-            if (v) v.stock += r.quantities?.[l.id] ?? l.qty;
-          }
-      }
-      if (c.note) r.note = c.note;
-      if (c.status === "refunded") {
-        const gross = lines.reduce(
-          (t, l) => t + l.price * (r.quantities?.[l.id] ?? l.qty),
-          0,
-        );
-        const amount = Math.round(
-          (gross * (o.subtotal - o.discount)) / o.subtotal,
-        );
-        if (amount > o.total - o.refunded)
-          throw new Error("Return refund exceeds the remaining paid amount.");
-        o.refunded += amount;
-        o.refundStatus = "succeeded";
-        if (o.refunded === o.total) {
-          o.status = "refunded";
-          o.payment = "refunded";
-        }
-      }
-      r.status = c.status;
-      break;
-    }
-    case "removeReview":
-      s.reviews = s.reviews.filter((r) => r.id !== c.id);
-      break;
-    case "saveReview":
-      if (c.review.rating < 1 || c.review.rating > 5 || !c.review.body.trim())
-        throw new Error("Add a rating and your review.");
-      s.reviews = [...s.reviews.filter((r) => r.id !== c.review.id), c.review];
-      break;
-    case "savePromotion":
-      if (!Number.isInteger(c.promotion.percent))
-        throw new Error("Use a whole integer percentage.");
-      if (
-        s.promotions.some(
-          (p) =>
-            p.id !== c.promotion.id &&
-            p.code.toUpperCase() === c.promotion.code.trim().toUpperCase(),
-        )
-      )
-        throw new Error("Promotion codes must be unique.");
-      if (
-        !c.promotion.code.trim() ||
-        c.promotion.percent < 1 ||
-        c.promotion.percent > 90
-      )
-        throw new Error("Use a code and a discount between 1% and 90%.");
-      s.promotions = [
-        ...s.promotions.filter((p) => p.id !== c.promotion.id),
-        { ...c.promotion, code: c.promotion.code.trim().toUpperCase() },
-      ];
-      break;
-    case "saveCollection":
-      if (!c.collection.title.trim() || !c.collection.productIds.length)
-        throw new Error("Add a collection title and at least one product.");
-      if (
-        c.collection.active &&
-        c.collection.productIds.some(
-          (id) =>
-            !s.products.some((p) => p.id === id && p.status === "published"),
-        )
-      )
-        throw new Error(
-          "Publish the selected products before activating this collection.",
-        );
-      s.collections = [
-        ...s.collections.filter((x) => x.id !== c.collection.id),
-        c.collection,
-      ];
-      break;
-    case "retryMail": {
-      const m = s.mail.find((m) => m.id === c.id);
-      if (!m || m.status !== "failed")
-        throw new Error("Only failed deliveries can be retried.");
-      if (m) {
-        m.attempts++;
-        m.status = "sent";
-      }
-      break;
-    }
-    case "reorder": {
-      const o = order(c.id);
-      for (const l of o.items) add(l.productId, l.variantId, l.qty);
       break;
     }
   }

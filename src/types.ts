@@ -37,20 +37,16 @@ export interface BagLine {
   qty: number;
 }
 export interface Address {
-  id: string;
   label: string;
   name: string;
   line1: string;
   city: string;
   postalCode: string;
   country: string;
-  isDefault: boolean;
 }
 export interface User {
   name: string;
-  username?: string;
-  email: string;
-  verified: boolean;
+  username: string;
 }
 export interface OrderLine {
   id: string;
@@ -79,7 +75,6 @@ export interface Order {
   items: OrderLine[];
   subtotal: number;
   shipping: number;
-  discount: number;
   total: number;
   address: Address;
   email: string;
@@ -90,51 +85,12 @@ export interface Order {
   reservationEnds?: number;
   bagSnapshot?: BagLine[];
 }
-export interface ReturnRequest {
-  id: string;
-  orderId: string;
-  reason: string;
-  notes: string;
-  status: "requested" | "approved" | "declined" | "received" | "refunded";
-  itemIds: string[];
-  quantities?: Record<string, number>;
-  restock?: boolean;
-  condition?: "resaleable" | "damaged";
-  note?: string;
-}
-export interface Review {
-  id: string;
-  productId: string;
-  rating: number;
-  title: string;
-  body: string;
-  status: "pending" | "published" | "hidden";
-}
-export interface Promotion {
-  id: string;
-  code: string;
-  percent: number;
-  active: boolean;
-}
 export interface AuditEntry {
   id: string;
   date: string;
   actor: string;
   action: string;
   detail: string;
-}
-export interface Mail {
-  id: string;
-  recipient: string;
-  subject: string;
-  status: "sent" | "failed" | "queued";
-  attempts: number;
-}
-export interface Collection {
-  id: string;
-  title: string;
-  productIds: string[];
-  active: boolean;
 }
 export interface CommerceState {
   products: Product[];
@@ -143,28 +99,17 @@ export interface CommerceState {
   saved: string[];
   role: "guest" | "customer" | "admin";
   user: User;
-  addresses: Address[];
   orders: Order[];
-  returns: ReturnRequest[];
-  reviews: Review[];
-  promotions: Promotion[];
   audit: AuditEntry[];
-  mail: Mail[];
-  collections: Collection[];
 }
 export type Command =
   | {
       type: "signIn";
       role: "customer" | "admin";
       name?: string;
-      email?: string;
+      username?: string;
     }
   | { type: "signOut" }
-  | { type: "saveProfile"; name: string; email: string }
-  | { type: "verifyEmail" }
-  | { type: "closeAccount" }
-  | { type: "saveAddress"; address: Address }
-  | { type: "removeAddress"; id: string }
   | { type: "saveProduct"; product: Product }
   | { type: "saveCategory"; category: Category }
   | {
@@ -178,13 +123,11 @@ export type Command =
   | { type: "bagAdd"; productId: string; variantId: string; qty: number }
   | { type: "bagQuantity"; id: string; qty: number }
   | { type: "bagRemove"; id: string }
-  | { type: "bagMerge"; strategy: "merge" | "keep" }
   | {
       type: "createOrder";
       id: string;
       address: Address;
       email: string;
-      promotion?: string;
     }
   | {
       type: "payOrder";
@@ -196,28 +139,6 @@ export type Command =
   | { type: "shipOrder"; id: string; tracking: string }
   | { type: "deliverOrder"; id: string }
   | { type: "packOrder"; id: string }
-  | {
-      type: "refundOrder";
-      id: string;
-      amount: number;
-      outcome?: "succeeded" | "failed";
-    }
+  | { type: "refundOrder"; id: string }
   | { type: "reconcileOrder"; id: string }
-  | { type: "requestCancellation"; id: string; reason: string }
-  | { type: "resolveCancellation"; id: string; approve: boolean }
-  | { type: "requestReturn"; request: ReturnRequest }
-  | {
-      type: "updateReturn";
-      id: string;
-      status: ReturnRequest["status"];
-      restock?: boolean;
-      condition?: "resaleable" | "damaged";
-      note?: string;
-    }
-  | { type: "saveReview"; review: Review }
-  | { type: "removeReview"; id: string }
-  | { type: "savePromotion"; promotion: Promotion }
-  | { type: "saveCollection"; collection: Collection }
-  | { type: "retryMail"; id: string }
-  | { type: "reorder"; id: string }
   | { type: "resetDemo" };

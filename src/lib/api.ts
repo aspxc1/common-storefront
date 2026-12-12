@@ -215,7 +215,7 @@ export function createApiOrder(
   idempotencyKey: string,
   input: {
     items: { variantId: string; qty: number }[];
-    address: Omit<Address, "id" | "isDefault">;
+    address: Address;
     email?: string;
     expectedTotal: number;
   },

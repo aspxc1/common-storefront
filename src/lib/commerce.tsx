@@ -78,15 +78,9 @@ function emptyApiState(): CommerceState {
     bag: [],
     saved: [],
     role: "guest",
-    user: { name: "Guest", username: "", email: "", verified: false },
-    addresses: [],
+    user: { name: "Guest", username: "" },
     orders: [],
-    returns: [],
-    reviews: [],
-    promotions: [],
     audit: [],
-    mail: [],
-    collections: [],
   };
 }
 
@@ -94,7 +88,7 @@ function load() {
   const s = isApiMode ? emptyApiState() : createInitialState();
   try {
     const saved = JSON.parse(localStorage.getItem("common-ui-v2") || "null");
-    if (saved) {
+    if (saved && typeof saved === "object" && !Array.isArray(saved)) {
       s.saved = Array.isArray(saved.saved)
         ? saved.saved.filter(
             (id: unknown) =>
@@ -142,7 +136,14 @@ function load() {
     fixture = applyCommand(fixture, {
       type: "createOrder",
       id: "CM-EXPIRY",
-      address: s.addresses[0],
+      address: {
+        label: "Home",
+        name: "Avery Morgan",
+        line1: "12 Example Street",
+        city: "Portland",
+        postalCode: "97205",
+        country: "United States",
+      },
       email: "avery@example.test",
     });
     fixture.orders[0].reservationEnds = Date.now() + 8000;
@@ -180,10 +181,8 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
             ? {
                 name: authUser.name,
                 username: authUser.username,
-                email: "",
-                verified: false,
               }
-            : { name: "Guest", username: "", email: "", verified: false },
+            : { name: "Guest", username: "" },
         };
         current.current = next;
         setState(next);
@@ -297,8 +296,6 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
       user: {
         name: authUser.name,
         username: authUser.username,
-        email: "",
-        verified: false,
       },
     };
     current.current = next;
@@ -313,7 +310,7 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
       await run({
         type: "signIn",
         role: "customer",
-        email: input.username,
+        username: input.username,
       });
       return {
         id: "demo-user",
@@ -337,7 +334,7 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
         type: "signIn",
         role: "customer",
         name: input.name,
-        email: input.username,
+        username: input.username,
       });
       return {
         id: "demo-user",
@@ -375,7 +372,7 @@ export function CommerceProvider({ children }: { children: ReactNode }) {
       const next: CommerceState = {
         ...current.current,
         role: "guest",
-        user: { name: "Guest", username: "", email: "", verified: false },
+        user: { name: "Guest", username: "" },
         bag: [],
         audit: [],
         orders: [],

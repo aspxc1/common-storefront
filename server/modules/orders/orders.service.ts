@@ -119,7 +119,7 @@ export interface OrderDto {
   subtotal: number;
   shipping: number;
   total: number;
-  address: OrderAddress & { id: string; isDefault: boolean };
+  address: OrderAddress;
   email: string;
   tracking: string;
   refundStatus: "none" | "pending" | "failed" | "succeeded";
@@ -263,14 +263,12 @@ export function serializeOrder(
     shipping: row.shippingCents,
     total: row.totalCents,
     address: {
-      id: `addr-${row.id}`,
       label: row.address.label,
       name: row.address.name,
       line1: row.address.line1,
       city: row.address.city,
       postalCode: row.address.postalCode,
       country: row.address.country,
-      isDefault: false,
     },
     email: row.email,
     tracking: row.tracking,

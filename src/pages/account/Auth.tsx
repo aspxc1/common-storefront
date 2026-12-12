@@ -64,7 +64,7 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
       </div>
     );
   const signIn = async (name?: string, username?: string) => {
-    await run({ type: "signIn", role: "customer", name, email: username });
+    await run({ type: "signIn", role: "customer", name, username });
     navigate(next, { replace: true });
     notify("You’re signed in to the demo account.");
   };

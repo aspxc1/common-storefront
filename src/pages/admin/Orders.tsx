@@ -426,7 +426,6 @@ function RefundEditor({ order: o }: { order: Order }) {
           await run({
             type: "refundOrder",
             id: o.id,
-            amount: o.total,
           });
           notify("Full refund recorded.");
         }}
