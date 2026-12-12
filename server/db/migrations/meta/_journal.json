@@ -50,6 +50,13 @@
       "when": 1796561244632,
       "tag": "0006_rename_users_email_to_username",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797075905502,
+      "tag": "0007_conscious_komodo",
+      "breakpoints": true
     }
   ]
 }

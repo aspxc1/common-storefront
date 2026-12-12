@@ -149,7 +149,6 @@ export const orders = pgTable(
     address: jsonb("address").$type<OrderAddress>().notNull(),
     subtotalCents: integer("subtotal_cents").notNull(),
     shippingCents: integer("shipping_cents").notNull(),
-    discountCents: integer("discount_cents").notNull().default(0),
     totalCents: integer("total_cents").notNull(),
     paymentStatus: text("payment_status").notNull().default("unpaid"),
     fulfillmentStatus: text("fulfillment_status").notNull().default("pending"),
@@ -168,7 +167,7 @@ export const orders = pgTable(
     index("orders_user_created_idx").on(t.userId, t.createdAt),
     check(
       "orders_totals_nonnegative",
-      sql`${t.subtotalCents} >= 0 AND ${t.shippingCents} >= 0 AND ${t.discountCents} >= 0 AND ${t.totalCents} >= 0 AND ${t.refundedCents} >= 0`,
+      sql`${t.subtotalCents} >= 0 AND ${t.shippingCents} >= 0 AND ${t.totalCents} >= 0 AND ${t.refundedCents} >= 0`,
     ),
     check(
       "orders_payment_status_valid",

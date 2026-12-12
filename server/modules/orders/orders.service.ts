@@ -118,7 +118,6 @@ export interface OrderDto {
   items: OrderLineDto[];
   subtotal: number;
   shipping: number;
-  discount: number;
   total: number;
   address: OrderAddress & { id: string; isDefault: boolean };
   email: string;
@@ -262,7 +261,6 @@ export function serializeOrder(
     items,
     subtotal: row.subtotalCents,
     shipping: row.shippingCents,
-    discount: row.discountCents,
     total: row.totalCents,
     address: {
       id: `addr-${row.id}`,
@@ -582,8 +580,7 @@ export async function createOrder(
       }
 
       const shippingCents = computeShippingCents(subtotalCents);
-      const discountCents = 0;
-      const totalCents = subtotalCents - discountCents + shippingCents;
+      const totalCents = subtotalCents + shippingCents;
 
       if (totalCents !== input.expectedTotal) {
         throw new AppError(
@@ -618,7 +615,6 @@ export async function createOrder(
           address: storedAddress,
           subtotalCents,
           shippingCents,
-          discountCents,
           totalCents,
           paymentStatus: "unpaid",
           fulfillmentStatus: "pending",
