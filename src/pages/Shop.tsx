@@ -12,7 +12,7 @@ import {
   type ProductListResponse,
 } from "../lib/api";
 import { useCommerce, type LoadStatus } from "../lib/commerce";
-import { isApiMode, isLive } from "../lib/features";
+import { isApiMode } from "../lib/features";
 import type { Product } from "../types";
 import {
   Empty,
@@ -116,14 +116,11 @@ export function ProductCard({ product: p }: { product: Product }) {
 export function Home() {
   const { state, catalogStatus, catalogError, reloadCatalog } = useCommerce();
   const [category, setCategory] = useState("All");
-  const collection = state.collections.find((c) => c.active);
   const products = state.products
     .filter(
       (p) =>
         p.status === "published" &&
-        (category === "All"
-          ? !collection || collection.productIds.includes(p.id)
-          : p.category === category),
+        (category === "All" || p.category === category),
     )
     .slice(0, 4);
   return (
@@ -179,7 +176,7 @@ export function Home() {
       <section className="section">
         <div className="section-head">
           <div>
-            <h2>{collection?.title || "A few current favorites."}</h2>
+            <h2>A few current favorites.</h2>
             <p>Different departments. The same good taste.</p>
           </div>
           <Link className="text-link" to="/shop">
@@ -593,9 +590,6 @@ export function ProductDetail() {
     (v) => v.color === selectedColor && (!p.sizes || v.size === size),
   );
   const stock = scenario === "out-of-stock" ? 0 : v?.stock;
-  const reviews = state.reviews.filter(
-    (r) => r.productId === p.id && r.status === "published",
-  );
   async function add() {
     if (!p || !v) return;
     setPending(true);
@@ -781,42 +775,6 @@ export function ProductDetail() {
             </p>
           </div>
         </section>
-        {isLive("reviews") && (
-          <section className="section review-section">
-            <div className="section-head">
-              <div>
-                <h2>Good things, shared.</h2>
-                <p>Thoughts from the Common community. Illustrative reviews.</p>
-              </div>
-              <Link className="text-link" to={`/account/review/${p.id}`}>
-                Write a review
-                <Icon />
-              </Link>
-            </div>
-            {reviews.length ? (
-              reviews.map((r) => (
-                <article key={r.id} className="review">
-                  <span
-                    aria-label={`${r.rating} out of 5 stars`}
-                    className="review-stars"
-                  >
-                    {Array.from({ length: r.rating }, (_, i) => (
-                      <Icon name="star" key={i} />
-                    ))}
-                  </span>
-                  <h3>{r.title}</h3>
-                  <p>{r.body}</p>
-                  <small>Verified demo purchase</small>
-                </article>
-              ))
-            ) : (
-              <p className="muted">
-                No published reviews yet. Be the first to share a thought after
-                your purchase.
-              </p>
-            )}
-          </section>
-        )}
         <section className="section">
           <div className="section-head">
             <h2>Good company for your find.</h2>
@@ -873,10 +831,7 @@ export function Saved() {
   );
 }
 export function BagPage() {
-  const { state, run } = useCommerce();
   const scenario = useScenario();
-  const [error, setError] = useState("");
-  const [merged, setMerged] = useState(false);
   return (
     <div className="wrap narrow-page">
       <PageHeading
@@ -903,28 +858,6 @@ export function BagPage() {
             </Link>
           </Notice>
         )}
-        {!isApiMode && (scenario === "merge" || state.role === "customer") && !merged && (
-          <Notice title="Make room for your saved bag.">
-            Your account demo has one saved item.{" "}
-            <button
-              className="text-link"
-              onClick={async () => {
-                try {
-                  await run({ type: "bagMerge", strategy: "merge" });
-                  setMerged(true);
-                } catch (e) {
-                  setError((e as Error).message);
-                }
-              }}
-            >
-              Merge saved bag
-            </button>{" "}
-            <button className="text-link" onClick={() => setMerged(true)}>
-              Keep this bag
-            </button>
-          </Notice>
-        )}
-        {error && <Notice tone="error">{error}</Notice>}
         <BagContents />
       </StateBoundary>
     </div>

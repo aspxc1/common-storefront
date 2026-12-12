@@ -352,30 +352,6 @@ legend {
   max-height: calc(100dvh - 340px);
   overflow: auto;
 }
-.review-stars {
-  display: flex;
-  gap: 3px;
-  color: var(--red);
-}
-.review-stars svg {
-  width: 15px;
-  height: 15px;
-}
-.review {
-  padding: 26px 0;
-  border-top: 1px solid var(--line);
-  max-width: 720px;
-}
-.review h3 {
-  font-size: 18px;
-  margin: 14px 0 8px;
-}
-.review p {
-  margin: 8px 0;
-}
-.review small {
-  color: var(--muted);
-}
 .availability {
   font-size: 12px;
   color: #3a553a;
@@ -491,18 +467,6 @@ legend {
 .review-address p {
   font-size: 14px;
   line-height: 1.7;
-}
-.promo-form {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  margin-bottom: 18px;
-}
-.promo-form .field {
-  flex: 1;
-}
-.promo-form .button {
-  min-height: 46px;
 }
 .check-row {
   display: flex;
@@ -769,10 +733,6 @@ main:focus {
   }
   .skeleton-layout .skeleton:last-child {
     display: none;
-  }
-  .promo-form {
-    align-items: stretch;
-    flex-direction: column;
   }
   .confirm-dialog {
     padding: 24px;

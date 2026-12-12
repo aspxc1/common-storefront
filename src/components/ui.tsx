@@ -345,11 +345,7 @@ export function ProductImage({
   ) : (
     <img
       className={className}
-      src={
-        image.startsWith("blob:") || image.startsWith("data:image/")
-          ? image
-          : `/assets/${image}.jpg`
-      }
+      src={`/assets/${image}.jpg`}
       alt={alt}
       onError={() => setFailed(true)}
     />

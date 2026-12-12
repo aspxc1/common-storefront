@@ -5,7 +5,7 @@ import { quote } from "../lib/engine";
 import { isApiMode } from "../lib/features";
 import { Empty, Icon, money, Notice, ProductImage } from "./ui";
 export function BagContents({ close }: { close?: () => void }) {
-  const { state, run } = useCommerce();
+  const { state, run, catalogStatus } = useCommerce();
   const [error, setError] = useState("");
   const [pending, setPending] = useState("");
   async function change(id: string, qty?: number) {
@@ -30,7 +30,34 @@ export function BagContents({ close }: { close?: () => void }) {
         {state.bag.map((l) => {
           const p = state.products.find((p) => p.id === l.productId);
           const v = p?.variants.find((v) => v.id === l.variantId);
-          if (!p) return null;
+          if (!p) {
+            if (isApiMode && catalogStatus !== "ready") return null;
+            return (
+              <article className="bag-item" key={l.id}>
+                <div
+                  className="image-fallback bag-item-image"
+                  aria-hidden="true"
+                >
+                  <Icon name="box" />
+                </div>
+                <div className="bag-item-details">
+                  <h3>Unavailable item</h3>
+                  <p className="danger">
+                    This product is no longer available in the catalog.
+                  </p>
+                  <p>Qty {l.qty}</p>
+                  <button
+                    className="icon-button remove-item"
+                    aria-label="Remove unavailable item"
+                    disabled={pending === l.id}
+                    onClick={() => change(l.id)}
+                  >
+                    <Icon name="close" />
+                  </button>
+                </div>
+              </article>
+            );
+          }
           return (
             <article className="bag-item" key={l.id}>
               <Link to={`/product/${p.id}`} onClick={close}>

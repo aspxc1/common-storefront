@@ -13,7 +13,7 @@ import {
   type CheckoutQuote,
 } from "../lib/api";
 import { quote } from "../lib/engine";
-import { isApiMode, isLive } from "../lib/features";
+import { isApiMode } from "../lib/features";
 import type { Address, Order } from "../types";
 import {
   ActionForm,
@@ -30,11 +30,9 @@ import {
 
 export function OrderSummary({
   order,
-  promotion = "",
   liveQuote,
 }: {
   order?: Order;
-  promotion?: string;
   liveQuote?: CheckoutQuote;
 }) {
   const { state } = useCommerce();
@@ -55,18 +53,7 @@ export function OrderSummary({
         variant: qLine?.variant ?? (v ? `${v.color} / ${v.size}` : ""),
       };
     });
-  let totals;
-  if (order) {
-    totals = order;
-  } else if (liveQuote) {
-    totals = liveQuote;
-  } else {
-    try {
-      totals = quote(state, promotion);
-    } catch {
-      totals = quote(state);
-    }
-  }
+  const totals = order ? order : liveQuote ? liveQuote : quote(state);
   return (
     <aside className="checkout-order">
       <h2>
@@ -93,12 +80,6 @@ export function OrderSummary({
           <span>{isApiMode ? "Standard delivery" : "Sample delivery"}</span>
           <span>{totals.shipping ? money(totals.shipping) : "On us"}</span>
         </div>
-        {totals.discount > 0 && (
-          <div>
-            <span>Discount</span>
-            <span>−{money(totals.discount)}</span>
-          </div>
-        )}
         <div>
           <span>{isApiMode ? "Estimated tax" : "Demo tax"}</span>
           <span>$0.00</span>
@@ -122,17 +103,9 @@ export function Checkout() {
   const scenario = useScenario();
   const [params, setParams] = useSearchParams();
   const [step, setStep] = useState(1);
-  const [address, setAddress] = useState<Address | undefined>(
-    state.addresses.find((a) => a.isDefault),
-  );
-  const [email, setEmail] = useState(
-    state.role !== "guest" ? state.user.email : "",
-  );
-  const [promo, setPromo] = useState("");
-  const [code, setCode] = useState("");
-  const [promoError, setPromoError] = useState("");
+  const [address, setAddress] = useState<Address | undefined>(undefined);
+  const [email, setEmail] = useState("");
   const [ack, setAck] = useState(false);
-  const [guest, setGuest] = useState(false);
   const [liveQuote, setLiveQuote] = useState<CheckoutQuote | null>(null);
   const [quoteError, setQuoteError] = useState("");
   const [priceChanged, setPriceChanged] = useState(false);
@@ -200,14 +173,13 @@ export function Checkout() {
             </li>
           ))}
         </ol>
-        {state.role === "guest" && !guest ? (
+        {state.role === "guest" ? (
           <div className="checkout-layout">
             <section className="checkout-signin">
               <h2>A good place to pick up.</h2>
               <p>
-                {isApiMode
-                  ? "Sign in to place your order and track its status in your account."
-                  : "Sign in for order history and a bag that follows you. Or try the guest purchase flow."}
+                Sign in to place your order and track its status in your
+                account.
               </p>
               <Link className="button red" to="/auth/login?next=/checkout">
                 Sign in to continue
@@ -216,20 +188,6 @@ export function Checkout() {
               <Link className="text-link" to="/auth/register?next=/checkout">
                 Create an account
               </Link>
-              {isLive("guestCheckout") && (
-                <>
-                  <button
-                    className="button outline"
-                    onClick={() => setGuest(true)}
-                  >
-                    Continue as a demo guest
-                    <Icon />
-                  </button>
-                  <p className="muted">
-                    Demo only. Use sample contact information.
-                  </p>
-                </>
-              )}
             </section>
             <OrderSummary />
           </div>
@@ -278,28 +236,6 @@ export function Checkout() {
                   }}
                 >
                   <h2>Where shall we send it?</h2>
-                  {state.role !== "guest" && state.addresses.length > 0 && (
-                    <label className="field">
-                      Use a saved address
-                      <select
-                        value={address?.id || ""}
-                        onChange={(e) =>
-                          setAddress(
-                            state.addresses.find(
-                              (a) => a.id === e.target.value,
-                            ),
-                          )
-                        }
-                      >
-                        <option value="">A new address</option>
-                        {state.addresses.map((a) => (
-                          <option value={a.id} key={a.id}>
-                            {a.label} — {a.line1}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  )}
                   <div className="field-grid" key={address?.id || "new"}>
                     <Field
                       label="Full name"
@@ -375,49 +311,6 @@ export function Checkout() {
                     </p>
                     <p>{email}</p>
                   </div>
-                  {isLive("promotions") && (
-                    <>
-                      <div className="promo-form">
-                        <label className="field">
-                          Promotional code (optional)
-                          <input
-                            value={code}
-                            maxLength={32}
-                            onChange={(e) => setCode(e.target.value)}
-                          />
-                        </label>
-                        <button
-                          className="button outline"
-                          onClick={() => {
-                            try {
-                              quote(state, code);
-                              setPromo(code.toUpperCase());
-                              setPromoError("");
-                            } catch (e) {
-                              setPromoError((e as Error).message);
-                            }
-                          }}
-                        >
-                          Apply code
-                        </button>
-                      </div>
-                      {promoError && <Notice tone="error">{promoError}</Notice>}
-                      {promo && (
-                        <Notice tone="success">
-                          {promo} applied.{" "}
-                          <button
-                            className="text-link"
-                            onClick={() => {
-                              setPromo("");
-                              setCode("");
-                            }}
-                          >
-                            Remove
-                          </button>
-                        </Notice>
-                      )}
-                    </>
-                  )}
                   {changed && (
                     <Notice
                       tone="warning"
@@ -461,11 +354,7 @@ export function Checkout() {
                             expectedTotal: activeQuote.total,
                           });
                           setPendingId(created.id);
-                          navigate(
-                            isLive("payments")
-                              ? `/payment/${created.id}`
-                              : `/account/orders/${created.id}`,
-                          );
+                          navigate(`/payment/${created.id}`);
                           return;
                         } catch (err: unknown) {
                           if (
@@ -499,7 +388,6 @@ export function Checkout() {
                         id: id.current,
                         address,
                         email,
-                        promotion: promo,
                       });
                       setPendingId(id.current);
                       navigate(`/payment/${id.current}`);
@@ -530,7 +418,7 @@ export function Checkout() {
                 </>
               )}
             </div>
-            <OrderSummary promotion={promo} liveQuote={liveQuote ?? undefined} />
+            <OrderSummary liveQuote={liveQuote ?? undefined} />
           </div>
         )}
       </StateBoundary>
@@ -722,7 +610,11 @@ export function Payment() {
                   <ActionForm
                     submitLabel="Check payment status"
                     onSubmit={async () => {
-                      await run({ type: "reconcileOrder", id: order.id });
+                      await run({
+                        type: "payOrder",
+                        id: order.id,
+                        outcome: "paid",
+                      });
                       navigate(`/confirmation/${order.id}`);
                     }}
                   >
@@ -732,14 +624,7 @@ export function Payment() {
                     </p>
                   </ActionForm>
                 )}
-                <Link
-                  className="text-link"
-                  to={
-                    state.role === "guest"
-                      ? `/guest-order?order=${encodeURIComponent(order.id)}`
-                      : `/account/orders/${order.id}`
-                  }
-                >
+                <Link className="text-link" to={`/account/orders/${order.id}`}>
                   View pending order
                 </Link>
               </>
@@ -929,14 +814,7 @@ export function Confirmation() {
           <strong>{money(order.total)}</strong>
         </div>
         <div className="button-row">
-          <Link
-            to={
-              state.role === "guest"
-                ? `/guest-order?order=${order.id}`
-                : `/account/orders/${order.id}`
-            }
-            className="button red"
-          >
+          <Link to={`/account/orders/${order.id}`} className="button red">
             View your order
             <Icon />
           </Link>
@@ -945,12 +823,6 @@ export function Confirmation() {
             <Icon />
           </Link>
         </div>
-        {!isApiMode && state.role === "guest" && (
-          <p className="small-print">
-            Guest proof demonstration: use {order.email} and {order.id}. A
-            backend must deliver and verify an order-scoped link.
-          </p>
-        )}
       </section>
     </div>
   );
