@@ -571,10 +571,6 @@
   resize: vertical;
   line-height: 1.7;
 }
-.admin-main .field input[type="file"] {
-  padding: 10px;
-  font-size: 11px;
-}
 .admin-main .field input[type="color"] {
   padding: 4px;
   width: 80px;
@@ -900,279 +896,8 @@
   white-space: nowrap;
   font-size: 11px;
 }
-.admin-return-case {
-  padding: 25px 0;
-  border-top: 1px solid var(--line);
-}
-.admin-return-case .admin-section-heading > div {
-  display: flex;
-  align-items: center;
-  gap: 25px;
-}
-.admin-return-case h2 {
-  font-size: 18px;
-  overflow-wrap: anywhere;
-}
-.admin-return-body {
-  display: grid;
-  grid-template-columns: 1fr 280px;
-  gap: 35px;
-}
-.admin-return-body p {
-  margin-top: 10px;
-  font-size: 12px;
-  line-height: 1.7;
-}
-.admin-return-body ul {
-  padding-left: 18px;
-  font-size: 12px;
-  line-height: 1.8;
-  margin-block: 14px;
-}
-.admin-return-body li span {
-  display: block;
-  color: var(--muted);
-  font-size: 11px;
-}
-.admin-return-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-.admin-return-actions .notice {
-  margin: 0;
-}
-.admin-return-actions > .button {
-  min-width: 190px;
-}
 .admin-action-name {
   text-transform: capitalize;
-}
-.admin-review-list > article {
-  padding: 25px 0;
-  border-top: 1px solid var(--line);
-}
-.admin-review-context {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  align-items: center;
-  margin-bottom: 20px;
-}
-.admin-review-content {
-  display: grid;
-  grid-template-columns: 70px minmax(0, 1fr) 145px;
-  gap: 20px;
-}
-.admin-rating {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  font-size: 12px;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.admin-rating svg {
-  width: 17px;
-  height: 17px;
-}
-.admin-review-content h2 {
-  font-size: 19px;
-  margin-bottom: 10px;
-  line-height: 1.3;
-}
-.admin-review-content p {
-  font-size: 12px;
-  line-height: 1.8;
-  max-width: 65ch;
-}
-.admin-review-content > div:last-child {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-}
-.admin-checkbox {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  font-size: 12px;
-  line-height: 1.6;
-  cursor: pointer;
-}
-.admin-footnote {
-  font-size: 11px;
-  line-height: 1.8;
-  color: var(--muted);
-  margin-top: 20px;
-  max-width: 72ch;
-}
-.admin-collection-list {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 30px;
-}
-.admin-collection-list > article {
-  border-top: 1px solid var(--line);
-  padding: 22px 0;
-}
-.admin-collection-list h2 {
-  font-size: 21px;
-}
-.admin-collection-list .admin-section-heading {
-  margin-bottom: 16px;
-}
-.admin-collection-thumbs {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 20px;
-}
-.admin-collection-thumbs > img {
-  width: 65px;
-  height: 75px;
-  background: #eeefea;
-  object-fit: cover;
-}
-.admin-collection-editor {
-  margin-top: 30px;
-}
-.admin-collection-editor > .text-link {
-  background: transparent;
-  padding: 0;
-  margin-top: 22px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.admin-collection-builder {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 30px;
-  margin-block: 10px;
-}
-.admin-collection-builder h3 {
-  margin-bottom: 13px;
-}
-.admin-collection-builder h3 span {
-  font-weight: 400;
-  color: var(--muted);
-}
-.admin-product-picker {
-  max-height: 380px;
-  overflow: auto;
-  margin-top: 13px;
-  padding-right: 5px;
-}
-.admin-product-picker > label {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  border-bottom: 1px solid var(--line);
-  padding: 12px 0;
-  cursor: pointer;
-  font-size: 12px;
-}
-.admin-product-picker img {
-  width: 42px;
-  height: 48px;
-  object-fit: cover;
-  background: #eeefea;
-}
-.admin-product-picker small {
-  display: block;
-}
-.admin-product-picker > label:hover {
-  background: #eeefe7;
-}
-.admin-selected-products {
-  padding: 0;
-  list-style: none;
-  margin: 14px 0 0;
-}
-.admin-selected-products > li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 12px;
-  border-bottom: 1px solid var(--line);
-  padding: 10px 0;
-}
-.admin-selected-products small {
-  display: block;
-}
-.admin-selected-products .button-row {
-  flex-shrink: 0;
-  gap: 0;
-}
-.admin-selected-products .icon-button {
-  width: 30px;
-  height: 35px;
-}
-.admin-selected-products .icon-button svg {
-  width: 16px;
-  height: 16px;
-}
-.admin-up svg {
-  transform: rotate(-90deg);
-}
-.admin-down svg {
-  transform: rotate(90deg);
-}
-.admin-selection-empty {
-  padding-block: 24px;
-}
-.admin-metric-filters {
-  display: flex;
-  gap: 20px;
-  align-items: flex-end;
-  margin-bottom: 25px;
-}
-.admin-metric-filters > .field {
-  max-width: 190px;
-}
-.admin-metric-filters > span {
-  font-size: 11px;
-  color: var(--muted);
-  margin-left: auto;
-  margin-bottom: 14px;
-}
-.admin-metric-ledger {
-  margin: 0;
-  border-top: 1px solid var(--line);
-}
-.admin-metric-ledger > div {
-  display: grid;
-  grid-template-columns: 180px 170px 1fr;
-  align-items: start;
-  gap: 25px;
-  border-bottom: 1px solid var(--line);
-  padding: 22px 0;
-}
-.admin-metric-ledger dt {
-  font-size: 14px;
-  padding-top: 4px;
-}
-.admin-metric-ledger dd {
-  font-size: 27px;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-  margin: 0;
-  line-height: 1.2;
-}
-.admin-metric-ledger p {
-  font-size: 11px;
-  line-height: 1.8;
-  color: var(--muted);
-  max-width: 50ch;
-}
-.admin-metric-ledger > .admin-net-sales {
-  background: #eeefe7;
-  padding-inline: 14px;
-  margin-inline: -14px;
-}
-.admin-net-sales dd {
-  font-weight: 600;
 }
 .admin-main .confirm-dialog h2 {
   font-size: 27px;
@@ -1186,46 +911,18 @@
 }
 .admin-main .status-refund-failed,
 .admin-main .status-failed,
-.admin-main .status-archived,
-.admin-main .status-hidden {
+.admin-main .status-archived {
   color: var(--red-dark);
 }
 .admin-main .status-packing,
-.admin-main .status-refund-pending,
-.admin-main .status-requested,
-.admin-main .status-approved {
+.admin-main .status-refund-pending {
   color: #76550d;
-}
-.admin-main .status-active,
-.admin-main .status-sent,
-.admin-main .status-received {
-  color: #375437;
 }
 .admin-variant {
   grid-template-columns: 1.15fr 1fr 1fr;
 }
 .admin-variant > .icon-button {
   justify-self: end;
-}
-.admin-return-actions > .field {
-  width: 100%;
-}
-.admin-request-decision {
-  padding: 22px 24px;
-  margin-bottom: 24px;
-  background: #f3ead2;
-}
-.admin-request-decision h2 {
-  font-size: 21px;
-}
-.admin-request-decision > p {
-  font-size: 12px;
-  line-height: 1.75;
-  max-width: 65ch;
-  margin: 12px 0 20px;
-}
-.admin-request-decision > .button-row {
-  flex-wrap: wrap;
 }
 @media (min-width: 1500px) {
   .admin-shell {
@@ -1289,14 +986,6 @@
   .admin-inline-editor {
     max-width: 600px;
   }
-  .admin-return-body {
-    grid-template-columns: 1fr 250px;
-    gap: 25px;
-  }
-  .admin-metric-ledger > div {
-    grid-template-columns: 150px 140px 1fr;
-    gap: 20px;
-  }
   .admin-table td,
   .admin-table th {
     padding-inline: 10px;
@@ -1310,12 +999,6 @@
   .admin-stock-form > .button {
     margin-top: 0;
     grid-column: 1/-1;
-  }
-  .admin-collection-list {
-    grid-template-columns: 1fr;
-  }
-  .admin-collection-list > article {
-    max-width: 600px;
   }
 }
 @media (max-width: 950px) {
@@ -1781,128 +1464,6 @@
     grid-template-columns: 1fr;
     gap: 0;
   }
-  .admin-return-case .admin-section-heading > div {
-    display: block;
-  }
-  .admin-return-case .admin-section-heading .text-link {
-    margin-top: 8px;
-    font-size: 10px;
-  }
-  .admin-return-case .admin-section-heading h2 {
-    font-size: 17px;
-    max-width: 230px;
-  }
-  .admin-return-body {
-    grid-template-columns: 1fr;
-    gap: 18px;
-  }
-  .admin-return-body p {
-    font-size: 11px;
-  }
-  .admin-return-body ul {
-    font-size: 11px;
-  }
-  .admin-return-actions {
-    gap: 10px;
-  }
-  .admin-return-actions > .button {
-    min-width: 0;
-  }
-  .admin-review-context {
-    align-items: flex-start;
-  }
-  .admin-review-context .text-link {
-    font-size: 10px;
-    max-width: 230px;
-  }
-  .admin-review-content {
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-  .admin-review-content h2 {
-    font-size: 19px;
-  }
-  .admin-review-content p {
-    font-size: 12px;
-  }
-  .admin-review-content > div:last-child {
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 3px;
-  }
-  .admin-rating {
-    font-size: 11px;
-    align-items: center;
-  }
-  .admin-rating svg {
-    width: 16px;
-    height: 16px;
-  }
-  .admin-collection-builder {
-    grid-template-columns: 1fr;
-    gap: 26px;
-  }
-  .admin-product-picker {
-    max-height: 280px;
-  }
-  .admin-collection-thumbs {
-    gap: 6px;
-    overflow: hidden;
-  }
-  .admin-collection-thumbs > img {
-    width: 54px;
-    height: 65px;
-  }
-  .admin-selected-products .icon-button {
-    width: 32px;
-    min-height: 40px;
-  }
-  .admin-selected-products > li {
-    font-size: 11px;
-    gap: 8px;
-  }
-  .admin-collection-editor .admin-field-grid {
-    grid-template-columns: 1fr;
-  }
-  .admin-collection-list .button-row {
-    flex-wrap: wrap;
-  }
-  .admin-metric-filters {
-    gap: 13px;
-    flex-wrap: wrap;
-    margin-bottom: 20px;
-  }
-  .admin-metric-filters > .field {
-    flex: 1;
-    max-width: none;
-  }
-  .admin-metric-filters > span {
-    margin: 0;
-    flex-basis: 100%;
-    font-size: 10px;
-  }
-  .admin-metric-ledger > div {
-    grid-template-columns: 1fr auto;
-    gap: 10px 15px;
-    padding-block: 18px;
-  }
-  .admin-metric-ledger dt {
-    font-size: 12px;
-    padding-top: 4px;
-  }
-  .admin-metric-ledger dd {
-    font-size: 25px;
-  }
-  .admin-metric-ledger p {
-    grid-column: 1/-1;
-    font-size: 10px;
-    max-width: 60ch;
-  }
-  .admin-metric-ledger > .admin-net-sales {
-    padding-inline: 12px;
-    margin-inline: -12px;
-  }
   .admin-section-heading > .admin-filter {
     flex-direction: column;
     align-items: flex-end;
@@ -1914,9 +1475,6 @@
     padding-left: 9px;
     padding-right: 20px;
     min-height: 38px;
-  }
-  .admin-footnote {
-    font-size: 10px;
   }
   .admin-empty {
     padding: 40px 5px;

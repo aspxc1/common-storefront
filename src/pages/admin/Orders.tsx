@@ -9,7 +9,6 @@ import {
   AdminEmpty,
   AsyncButton,
   text,
-  cents,
 } from "./shared";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -26,7 +25,6 @@ import {
 } from "../../components/ui";
 import { useCommerce } from "../../lib/commerce";
 import { isApiMode } from "../../lib/features";
-import { useState } from "react";
 
 export function OrderTable({ orders }: { orders: Order[] }) {
   return (
@@ -159,13 +157,6 @@ export function OrderDetail() {
     );
   const o = order;
   const canPrepare = o.payment === "paid" && o.refundStatus === "none";
-  const cancellationEvent = [...o.timeline]
-    .reverse()
-    .find((t) => t.title.startsWith("Cancellation "));
-  const cancellation = Boolean(
-    cancellationEvent?.title.startsWith("Cancellation requested") &&
-    o.refundStatus === "pending",
-  );
   return (
     <>
       <Heading
@@ -184,55 +175,15 @@ export function OrderDetail() {
           <Status value={`refund ${o.refundStatus}`} />
         )}
       </div>
-      {cancellation && (
-        <section className="admin-request-decision">
-          <h2>Customer cancellation requested</h2>
-          <p>
-            Shipping is blocked while you review this request. Approval keeps
-            the order blocked until its refund is confirmed.
-          </p>
-          <div className="button-row">
-            <AsyncButton
-              primary
-              onClick={async () => {
-                await run({
-                  type: "resolveCancellation",
-                  id: o.id,
-                  approve: true,
-                });
-                notify("Cancellation approved. Confirm the refund to finish.");
-              }}
-            >
-              Approve cancellation
-              <Icon name="check" />
-            </AsyncButton>
-            <ConfirmButton
-              title="Decline this cancellation?"
-              description="The order can return to the shipping queue. No money or stock changes."
-              onConfirm={async () => {
-                await run({
-                  type: "resolveCancellation",
-                  id: o.id,
-                  approve: false,
-                });
-                notify("Cancellation declined.");
-              }}
-            >
-              Decline cancellation
-            </ConfirmButton>
-          </div>
-        </section>
-      )}
-      {!cancellation && o.refundStatus === "pending" && (
+      {o.refundStatus === "pending" && (
         <Notice tone="warning" title="Refund awaiting confirmation">
           Shipping remains blocked. Resolve the sandbox refund below.
         </Notice>
       )}
       {o.refundStatus === "failed" && (
         <Notice tone="error" title="Refund failed — shipping is blocked">
-          {isApiMode
-            ? "No money or stock has been restored. Retry reconciliation below to process the refund."
-            : "No money or stock has been restored. Review the failed request, then confirm a successful sandbox outcome below."}
+          No money or stock has been restored. Retry reconciliation below to
+          process the refund.
         </Notice>
       )}
       {o.payment === "pending" && (
@@ -269,10 +220,6 @@ export function OrderDetail() {
               <div>
                 <dt>Delivery</dt>
                 <dd>{money(o.shipping)}</dd>
-              </div>
-              <div>
-                <dt>Discount</dt>
-                <dd>−{money(o.discount)}</dd>
               </div>
               <div className="admin-total">
                 <dt>Order total</dt>
@@ -430,71 +377,31 @@ export function OrderDetail() {
                 </dd>
               </div>
             </dl>
-            {!isApiMode && o.payment === "pending" && (
-              <AsyncButton
-                onClick={async () => {
-                  await run({ type: "reconcileOrder", id: o.id });
-                  notify("Sandbox payment reconciled as paid.");
-                }}
-              >
-                Reconcile as paid
-                <Icon name="check" />
-              </AsyncButton>
-            )}
             {o.refundStatus === "failed" && (
               <AsyncButton
                 onClick={async () => {
                   await run({ type: "reconcileOrder", id: o.id });
-                  if (isApiMode) notify("Failed refund reconciled.");
+                  notify("Failed refund reconciled.");
                 }}
               >
-                {isApiMode ? "Retry failed refund" : "Review failed refund"}
+                Retry failed refund
                 <Icon name="return" />
               </AsyncButton>
             )}
-            {isApiMode ? (
-              o.payment === "paid" &&
+            {o.payment === "paid" &&
               o.total > o.refunded &&
               o.refundStatus === "none" &&
-              !cancellation ? (
-                ["paid", "packing"].includes(o.status) ? (
-                  <RefundEditor
-                    key={`${o.id}-${o.refunded}-${o.refundStatus}`}
-                    order={o}
-                  />
-                ) : (
-                  <p className="admin-muted">
-                    Full refunds in store management apply to unshipped orders
-                    only.
-                  </p>
-                )
-              ) : null
-            ) : (
-              <>
-                {o.payment === "paid" &&
-                  o.total > o.refunded &&
-                  !cancellation && (
-                    <RefundEditor
-                      key={`${o.id}-${o.refunded}-${o.refundStatus}`}
-                      order={o}
-                    />
-                  )}
-                {!["paid", "refunded"].includes(o.payment) &&
-                  o.status !== "cancelled" && (
-                    <ConfirmButton
-                      danger
-                      title="Cancel this unpaid order?"
-                      description="The demo reservation will be released. This does not create a refund or a payment."
-                      onConfirm={async () => {
-                        await run({ type: "cancelOrder", id: o.id });
-                        notify("Unpaid order cancelled.");
-                      }}
-                    >
-                      Cancel unpaid order
-                    </ConfirmButton>
-                  )}
-              </>
-            )}
+              (["paid", "packing"].includes(o.status) ? (
+                <RefundEditor
+                  key={`${o.id}-${o.refunded}-${o.refundStatus}`}
+                  order={o}
+                />
+              ) : (
+                <p className="admin-muted">
+                  Full refunds in store management apply to unshipped orders
+                  only.
+                </p>
+              ))}
           </section>
         </aside>
       </div>
@@ -504,93 +411,27 @@ export function OrderDetail() {
 
 function RefundEditor({ order: o }: { order: Order }) {
   const { run, notify } = useCommerce();
-  const [amount, setAmount] = useState(
-    ((o.total - o.refunded) / 100).toFixed(2),
-  );
-  const [outcome, setOutcome] = useState<"succeeded" | "failed">("succeeded");
-  if (isApiMode) {
-    return (
-      <div className="admin-refund-editor">
-        <h3>Issue a full refund</h3>
-        <p className="admin-muted">
-          Issues a full sandbox refund of {money(o.total)} and restores order
-          stock once.
-        </p>
-        <ConfirmButton
-          danger
-          title="Confirm full sandbox refund?"
-          description={`Refunds ${money(o.total)} and restores unshipped stock once. No real money moves.`}
-          onConfirm={async () => {
-            await run({
-              type: "refundOrder",
-              id: o.id,
-              amount: o.total,
-              outcome: "succeeded",
-            });
-            notify("Full refund recorded.");
-          }}
-        >
-          Issue full refund
-        </ConfirmButton>
-      </div>
-    );
-  }
   return (
     <div className="admin-refund-editor">
-      <h3>
-        {o.refundStatus === "pending"
-          ? "Resolve the pending refund"
-          : "Issue a sandbox refund"}
-      </h3>
+      <h3>Issue a full refund</h3>
       <p className="admin-muted">
-        A refund changes the payment balance. Unfulfilled, fully refunded orders
-        restore stock once. Shipped returns need physical receipt.
+        Issues a full sandbox refund of {money(o.total)} and restores order
+        stock once.
       </p>
-      <label className="field">
-        <span>Refund amount in USD</span>
-        <input
-          type="number"
-          required
-          min="0.01"
-          step="0.01"
-          max={(o.total - o.refunded) / 100}
-          value={amount}
-          onChange={(e) => setAmount(e.target.value)}
-        />
-      </label>
-      <label className="field">
-        <span>Simulated provider outcome</span>
-        <select
-          value={outcome}
-          onChange={(e) => setOutcome(e.target.value as "succeeded" | "failed")}
-        >
-          <option value="succeeded">Succeeded</option>
-          <option value="failed">Failed — keep shipping blocked</option>
-        </select>
-      </label>
       <ConfirmButton
         danger
-        title={
-          outcome === "failed"
-            ? "Record a failed sandbox refund?"
-            : "Confirm this sandbox refund?"
-        }
-        description={`${outcome === "failed" ? "The refund will fail and block shipping." : "The remaining captured balance will be reduced."} Amount: ${amount || "0"} USD. No real money moves.`}
+        title="Confirm full sandbox refund?"
+        description={`Refunds ${money(o.total)} and restores unshipped stock once. No real money moves.`}
         onConfirm={async () => {
           await run({
             type: "refundOrder",
             id: o.id,
-            amount: cents(amount),
-            outcome,
+            amount: o.total,
           });
-          notify(
-            outcome === "succeeded"
-              ? "Sandbox refund recorded."
-              : "Failed refund recorded for review.",
-          );
+          notify("Full refund recorded.");
         }}
       >
-        {outcome === "failed" ? "Simulate failed refund" : "Confirm refund"}
+        Issue full refund
       </ConfirmButton>
     </div>
   );

@@ -1,5 +1,5 @@
 import { useCommerce } from "../../lib/commerce";
-import { isApiMode, isLive, type FeatureKey } from "../../lib/features";
+import { isApiMode } from "../../lib/features";
 import { Heading, AdminEmpty } from "./shared";
 import { Link } from "react-router-dom";
 import { Icon, money } from "../../components/ui";
@@ -26,17 +26,7 @@ export function Overview() {
       o.refundStatus === "pending" ||
       o.refundStatus === "failed",
   );
-  const returns = state.returns.filter(
-    (r) => !["declined", "refunded"].includes(r.status),
-  );
-  const failed = state.mail.filter((m) => m.status === "failed");
-  const allTasks: {
-    to: string;
-    title: string;
-    description: string;
-    count: number;
-    feature?: FeatureKey;
-  }[] = [
+  const tasks = [
     {
       to: "orders",
       title: "Orders to prepare",
@@ -49,22 +39,7 @@ export function Overview() {
       description: "Unresolved money movements block shipping.",
       count: waiting.length,
     },
-    {
-      to: "returns",
-      title: "Open return cases",
-      description: "Decisions, physical receipt, and refunds.",
-      count: returns.length,
-      feature: "returns",
-    },
-    {
-      to: "notifications",
-      title: "Emails to retry",
-      description: "Delivery issues never change an order.",
-      count: failed.length,
-      feature: "notifications",
-    },
   ];
-  const tasks = allTasks.filter((t) => !t.feature || isLive(t.feature));
   return (
     <>
       <Heading
@@ -91,12 +66,6 @@ export function Overview() {
             {state.products.filter((p) => p.status === "published").length}
           </strong>
         </div>
-        {isLive("metrics") && (
-          <Link className="text-link" to="/admin/metrics">
-            View definitions & metrics
-            <Icon />
-          </Link>
-        )}
       </div>
       <section className="admin-section">
         <div className="admin-section-heading">

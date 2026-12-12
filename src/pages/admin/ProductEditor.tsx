@@ -32,47 +32,6 @@ function blankProduct(category: string): Product {
   };
 }
 
-async function readLocalImage(file: File): Promise<string> {
-  if (
-    !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
-    file.size < 1 ||
-    file.size > 5 * 1024 * 1024
-  )
-    throw new Error("Choose a JPEG, PNG, or WebP image smaller than 5 MB.");
-  const b = new Uint8Array(await file.slice(0, 16).arrayBuffer());
-  const jpeg = b[0] === 255 && b[1] === 216 && b[2] === 255;
-  const png = [137, 80, 78, 71, 13, 10, 26, 10].every((n, i) => b[i] === n);
-  const webp =
-    String.fromCharCode(...b.slice(0, 4)) === "RIFF" &&
-    String.fromCharCode(...b.slice(8, 12)) === "WEBP";
-  if (!(
-    (file.type === "image/jpeg" && jpeg) ||
-    (file.type === "image/png" && png) ||
-    (file.type === "image/webp" && webp)
-  ))
-    throw new Error(
-      "The file contents do not match its image type. Choose another image.",
-    );
-  const bitmap = await createImageBitmap(file).catch(() => {
-    throw new Error("This image could not be opened. Try another file.");
-  });
-  const valid =
-    bitmap.width >= 100 &&
-    bitmap.height >= 100 &&
-    bitmap.width <= 8000 &&
-    bitmap.height <= 8000;
-  bitmap.close();
-  if (!valid)
-    throw new Error("Use an image between 100 and 8,000 pixels on each side.");
-  return await new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () =>
-      reject(new Error("The image could not be read. Choose it again."));
-    reader.readAsDataURL(file);
-  });
-}
-
 export function ProductEditor() {
   const { id } = useParams();
   const { state, run, notify } = useCommerce();
@@ -85,12 +44,9 @@ export function ProductEditor() {
     original ? (original.price / 100).toFixed(2) : "",
   );
   const [busy, setBusy] = useState(false);
-  const [mediaBusy, setMediaBusy] = useState(false);
   const [error, setError] = useState("");
-  const [mediaError, setMediaError] = useState("");
   const [saved, setSaved] = useState(false);
   const lock = useRef(false);
-  const mediaRequest = useRef(0);
   useEffect(() => {
     if (original) {
       setDraft(structuredClone(original));
@@ -215,9 +171,7 @@ export function ProductEditor() {
   }
   const mediaOptions = [
     ...new Map(
-      state.products
-        .filter((p) => p.image && !p.image.startsWith("data:"))
-        .map((p) => [p.image, p]),
+      state.products.filter((p) => p.image).map((p) => [p.image, p]),
     ).values(),
   ];
   return (
@@ -480,16 +434,10 @@ export function ProductEditor() {
                   : "Choose from the demo library"}
               </span>
               <select
-                value={draft.image.startsWith("data:") ? "local" : draft.image}
-                onChange={(e) => {
-                  if (e.target.value !== "local")
-                    update("image", e.target.value);
-                }}
+                value={draft.image}
+                onChange={(e) => update("image", e.target.value)}
               >
                 <option value="">Select an image</option>
-                {draft.image.startsWith("data:") && (
-                  <option value="local">Your selected image</option>
-                )}
                 {mediaOptions.map((p) => (
                   <option value={p.image} key={p.image}>
                     {p.name}
@@ -497,47 +445,6 @@ export function ProductEditor() {
                 ))}
               </select>
             </label>
-            {!isApiMode && (
-              <label className="field">
-                <span>Or choose a local image</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  disabled={mediaBusy || busy}
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    const request = ++mediaRequest.current;
-                    setMediaError("");
-                    if (!file) return;
-                    setMediaBusy(true);
-                    try {
-                      const image = await readLocalImage(file);
-                      if (request === mediaRequest.current)
-                        update("image", image);
-                    } catch (e) {
-                      if (request === mediaRequest.current)
-                        setMediaError(
-                          e instanceof Error
-                            ? e.message
-                            : "Choose another image.",
-                        );
-                    } finally {
-                      if (request === mediaRequest.current) setMediaBusy(false);
-                    }
-                  }}
-                />
-                <small>
-                  JPEG, PNG, or WebP · up to 5 MB. Preview stays in this
-                  session; no file is uploaded.
-                </small>
-              </label>
-            )}
-            {mediaBusy && (
-              <p className="admin-muted" role="status">
-                Checking image…
-              </p>
-            )}
-            {mediaError && <Notice tone="error">{mediaError}</Notice>}
             <label className="field">
               <span>Descriptive image text</span>
               <textarea
@@ -582,7 +489,7 @@ export function ProductEditor() {
               <button
                 type="submit"
                 className="button red"
-                disabled={busy || mediaBusy}
+                disabled={busy}
               >
                 {busy ? "Saving…" : "Save product"}
                 <Icon name="check" />
@@ -593,7 +500,7 @@ export function ProductEditor() {
                   name="publication"
                   value="published"
                   className="button outline"
-                  disabled={busy || mediaBusy}
+                  disabled={busy}
                 >
                   Save & publish
                   <Icon name="arrow" />

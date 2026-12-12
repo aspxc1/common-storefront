@@ -1,5 +1,5 @@
 import { useCommerce } from "../lib/commerce";
-import { isApiMode, isLive, type FeatureKey } from "../lib/features";
+import { isApiMode } from "../lib/features";
 import { useState, useEffect } from "react";
 import {
   Heading,
@@ -21,42 +21,29 @@ import { Products, Categories } from "./admin/Catalog";
 import { ProductEditor } from "./admin/ProductEditor";
 import { Inventory } from "./admin/Inventory";
 import { Orders, OrderDetail } from "./admin/Orders";
-import { Returns } from "./admin/Returns";
-import { Audit, Notifications, Reviews } from "./admin/Service";
-import { Promotions, Collections } from "./admin/Merchandising";
-import { Metrics } from "./admin/Reporting";
+import { Audit } from "./admin/Service";
 import "./admin.css";
 
 const navGroups: {
   title: string;
-  links: [string, string, FeatureKey?][];
+  links: [string, string][];
 }[] = [
   {
     title: "Store",
     links: [
       ["", "Overview"],
-      ["products", "Products", "adminCatalogue"],
-      ["categories", "Departments", "adminCatalogue"],
-      ["inventory", "Inventory", "adminCatalogue"],
+      ["products", "Products"],
+      ["categories", "Departments"],
+      ["inventory", "Inventory"],
     ],
   },
   {
-    title: "Orders & service",
-    links: [
-      ["orders", "Orders", "fulfillment"],
-      ["returns", "Returns", "returns"],
-      ["notifications", "Email delivery", "notifications"],
-      ["reviews", "Reviews", "reviews"],
-    ],
+    title: "Orders",
+    links: [["orders", "Orders"]],
   },
   {
-    title: "Merchandising",
-    links: [
-      ["promotions", "Promotions", "promotions"],
-      ["collections", "Homepage collections", "collections"],
-      ["metrics", "Store metrics", "metrics"],
-      ["audit", "Activity log", "adminCatalogue"],
-    ],
+    title: "Activity",
+    links: [["audit", "Activity log"]],
   },
 ];
 
@@ -126,8 +113,7 @@ export function AdminPages() {
               <>
                 <Notice title="Frontend demonstration">
                   Use the demo store team role to explore. Changes stay in this
-                  browser session. Real staff authentication and server
-                  permissions will be connected later.
+                  browser session.
                 </Notice>
                 <AsyncButton
                   primary
@@ -179,30 +165,22 @@ export function AdminPages() {
           className={menu ? "is-open" : ""}
           aria-label="Store management"
         >
-          {navGroups
-            .map((group) => ({
-              ...group,
-              links: group.links.filter(
-                ([, , feature]) => !feature || isLive(feature),
-              ),
-            }))
-            .filter((group) => group.links.length > 0)
-            .map((group) => (
-              <div className="admin-nav-group" key={group.title}>
-                <h2>{group.title}</h2>
-                {group.links.map(([path, label]) => (
-                  <NavLink
-                    key={path}
-                    to={`/admin${path ? `/${path}` : ""}`}
-                    end={!path}
-                    onClick={() => setMenu(false)}
-                  >
-                    {label}
-                    <Icon name="arrow" />
-                  </NavLink>
-                ))}
-              </div>
-            ))}
+          {navGroups.map((group) => (
+            <div className="admin-nav-group" key={group.title}>
+              <h2>{group.title}</h2>
+              {group.links.map(([path, label]) => (
+                <NavLink
+                  key={path}
+                  to={`/admin${path ? `/${path}` : ""}`}
+                  end={!path}
+                  onClick={() => setMenu(false)}
+                >
+                  {label}
+                  <Icon name="arrow" />
+                </NavLink>
+              ))}
+            </div>
+          ))}
           <Link className="admin-back-store" to="/home">
             View the store
             <Icon name="northeast" />
@@ -234,13 +212,7 @@ export function AdminPages() {
             <Route path="inventory" element={<Inventory />} />
             <Route path="orders" element={<Orders />} />
             <Route path="orders/:id" element={<OrderDetail />} />
-            <Route path="returns" element={<Returns />} />
             <Route path="audit" element={<Audit />} />
-            <Route path="notifications" element={<Notifications />} />
-            <Route path="reviews" element={<Reviews />} />
-            <Route path="promotions" element={<Promotions />} />
-            <Route path="collections" element={<Collections />} />
-            <Route path="metrics" element={<Metrics />} />
             <Route
               path="*"
               element={
