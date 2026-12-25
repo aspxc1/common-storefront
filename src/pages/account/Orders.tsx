@@ -361,7 +361,7 @@ export function OrderView({ order }: { order: Order }) {
                   <small>
                     {isApiMode
                       ? "Sandbox tracking reference — no external carrier connection."
-                      : "Illustrative tracking in this preview; no carrier connection."}
+                      : "Demo tracking reference — no carrier connection."}
                   </small>
                 </div>
               </div>

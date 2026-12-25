@@ -34,7 +34,7 @@ npm run admin:create -- <username> <password> ["Full Name"]   # optional: create
 npm run dev            # run Vite (:4173) + Express API (:3000) together
 ```
 
-> **Frontend-only demo without Postgres:** run `npm run dev:web` (with `VITE_DATA_MODE` unset or `demo`) to explore the in-memory storefront at `/#/home`, `/#/account`, `/#/admin`, or `/#/preview`.
+> **Demo mode (no Postgres required):** run `npm run dev:web` (with `VITE_DATA_MODE` unset or `demo`) to explore the in-memory demo at `/#/home`, `/#/account`, `/#/admin`, or `/#/preview`.
 
 ## Checks & Production Build
 

@@ -158,7 +158,7 @@ function Footer() {
           <p>
             {isApiMode
               ? "Fullstack e-commerce sandbox · Accounts, inventory, and orders are persisted."
-              : "Frontend demo · Products, prices and policies are illustrative."}
+              : "Demo · Products, prices and policies are illustrative."}
             <br />
             No real products are shipped and no real payments are processed.
           </p>
@@ -271,10 +271,10 @@ function Preview() {
         description={
           isApiMode
             ? "A fullstack screen and state index for Common. No real products or payments are processed."
-            : "A working screen and state index for building the backend. Use synthetic details only."
+            : "A screen and state index for exploring this demo. Use synthetic details only."
         }
       />
-      <Notice title={isApiMode ? "Fullstack sandbox" : "Frontend demonstration"}>
+      <Notice title={isApiMode ? "Fullstack sandbox" : "Demo"}>
         {isApiMode
           ? `This index is a companion for inspecting Common’s screens and states. Current session: ${state.role}. Accounts, inventory, and orders are backed by PostgreSQL; no real products are shipped and no real payments are processed.`
           : `This index is a development companion. Shopping flows don’t expose test controls. Current session: ${state.role}. Fixtures reset on reload; bag selections and favorites stay in this browser.`}
@@ -354,9 +354,10 @@ function Preview() {
               ))}
             </div>
             <p className="muted">
-              For payment states, add an item and complete checkout. The payment
-              preview offers successful, declined and processing outcomes; cancel
-              and expiry paths keep selections available for review.
+              For payment states, add an item and complete checkout. The demo
+              payment screen offers successful, declined and processing
+              outcomes; cancel and expiry paths keep selections available for
+              review.
             </p>
           </>
         )}

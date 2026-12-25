@@ -111,7 +111,7 @@ export function AdminPages() {
               </>
             ) : (
               <>
-                <Notice title="Frontend demonstration">
+                <Notice title="Demo">
                   Use the demo store team role to explore. Changes stay in this
                   browser session.
                 </Notice>

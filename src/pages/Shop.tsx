@@ -893,7 +893,7 @@ export function About() {
       <p>
         {isApiMode
           ? "Common is a fullstack e-commerce project backed by Express, Drizzle ORM, and PostgreSQL. Accounts, inventory holds, orders, and fulfillment updates are persisted on the server, while payments run through a sandbox simulator — no real products are shipped and no real payments are processed."
-          : "This frontend demonstrates shopping, accounts and store management with synthetic data. No real account, payment, shipment or message is created. Enter sample information only. Passwords and contact details are not saved to browser storage."}
+          : "This demo lets you explore shopping, accounts, and store management with synthetic data. No real account, payment, shipment, or message is created. Enter sample information only. Passwords and contact details are not saved to browser storage."}
       </p>
       <div className="button-row">
         <Link to="/shop" className="button red">

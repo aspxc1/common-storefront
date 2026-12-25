@@ -84,7 +84,7 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
           <div className="auth-demo-note">
             <Icon name="lock" />
             <p>
-              This is a frontend preview. Use synthetic details only. Demo
+              This is a demo. Use synthetic details only. Demo
               sign-in is simulated for this session; passwords are never saved.
             </p>
           </div>
@@ -175,7 +175,7 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
                 }
                 if (!data.get("agreement"))
                   throw new Error(
-                    "Please acknowledge the preview before continuing.",
+                    "Please acknowledge the demo before continuing.",
                   );
                 await signIn(value(data, "name"), value(data, "username"));
               }}
@@ -192,7 +192,7 @@ function AuthScreen({ mode, next }: { mode: string; next: string }) {
               {!isApiMode && (
                 <label className="account-check">
                   <input type="checkbox" name="agreement" required />
-                  <span>I’m using made-up details in this frontend preview.</span>
+                  <span>I’m using made-up details in this demo.</span>
                 </label>
               )}
             </ActionForm>

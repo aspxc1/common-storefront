@@ -92,7 +92,7 @@ export function OrderSummary({
       <p className="small-print">
         {isApiMode
           ? "USD · Server-calculated pricing. Sandbox checkout — no real payment is processed."
-          : "USD · Illustrative pricing and tax. No payment is collected in this frontend demo."}
+          : "USD · Illustrative pricing and tax. No payment is collected in this demo."}
       </p>
     </aside>
   );
@@ -197,7 +197,7 @@ export function Checkout() {
               <Notice>
                 {isApiMode
                   ? "Fullstack sandbox checkout · Orders and stock holds are saved to the database, but no real payment is charged and no real goods are shipped."
-                  : "Frontend demonstration · use sample details. Nothing is sent or charged."}
+                  : "Demo checkout · Use sample details. Nothing is sent or charged."}
               </Notice>
               {isApiMode && quoteError && (
                 <Notice tone="error">{quoteError}</Notice>
@@ -511,7 +511,7 @@ export function Payment() {
         description={
           isApiMode
             ? "Complete payment while your stock hold is active."
-            : "A preview of the hosted payment handoff."
+            : "Demo of the hosted payment handoff."
         }
       />
       <StateBoundary>
@@ -649,7 +649,7 @@ export function Payment() {
                 <p>
                   {isApiMode
                     ? "You will be redirected to our hosted sandbox checkout to complete payment. No card details are stored here."
-                    : "A real backend will create a hosted provider session here. This frontend collects no card details."}
+                    : "In live API mode, the backend creates a hosted provider session here. This demo collects no card details."}
                 </p>
                 <dl className="payment-facts">
                   <div>
